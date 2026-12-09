@@ -30,22 +30,57 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     def __init__(self, entry):
         self._entry = entry
         self._controller = entry.runtime_data
+        self._last_command_error = None
+        self._needs_full_upload = True
+        self._remember()
         self._attr_unique_id = f"{entry.unique_id}_light"
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.unique_id)}, "name": "Hello Fairy",
             "manufacturer": "Hello Fairy", "model": "BMSL20 (experimental)",
         }
 
+    @property
+    def extra_state_attributes(self):
+        # HA omits normal effect/color/brightness attributes while off.
+        return {"remembered_state": self._remembered,
+                "last_command_error": self._last_command_error}
+
+    def _remember(self):
+        self._remembered = {
+            "on": bool(self._attr_is_on), "brightness": self._attr_brightness,
+            "hs_color": list(self._attr_hs_color), "effect": self._attr_effect,
+        }
+
+    def _command_failed(self, err):
+        self._last_command_error = str(err) or type(err).__name__
+        self._needs_full_upload = True
+        # Unknown is still controllable, allowing a subsequent request to recover.
+        self._attr_is_on = None
+        self.async_write_ha_state()
+
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
         if (last := await self.async_get_last_state()) is not None:
-            self._attr_brightness = last.attributes.get("brightness") or 255
-            self._attr_hs_color = tuple(last.attributes.get("hs_color") or (0, 0))
-            effect = last.attributes.get("effect", "Solid")
-            self._attr_effect = effect if effect in self.effect_list else "Solid"
-        # Do not power the device on as a side effect of HA startup.
-        self._attr_is_on = False
+            saved = last.attributes.get("remembered_state") or {
+                "on": last.state == "on",
+                "brightness": last.attributes.get("brightness") or 255,
+                "hs_color": last.attributes.get("hs_color") or (0, 0),
+                "effect": last.attributes.get("effect") or "Solid",
+            }
+            try:
+                level = int(saved["brightness"])
+                hs = tuple(float(v) for v in saved["hs_color"])
+                if not 0 <= level <= 255 or len(hs) != 2 or not 0 <= hs[0] <= 360 or not 0 <= hs[1] <= 100:
+                    raise ValueError("Invalid saved light state")
+                self._attr_brightness = level
+                self._attr_hs_color = hs
+                self._attr_effect = saved["effect"] if saved["effect"] in self.effect_list else "Solid"
+                self._attr_is_on = bool(saved["on"])
+            except (KeyError, TypeError, ValueError):
+                pass
+        # Restore assumed state only: startup never writes to or powers on hardware.
         self._attr_color_mode = ColorMode.BRIGHTNESS if self.effect != "Solid" else ColorMode.HS
+        self._remember()
 
     async def async_turn_on(self, **kwargs):
         effect = kwargs.get(ATTR_EFFECT, self.effect)
@@ -58,27 +93,36 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         percent = round(level * 100 / 255)
         if effect == EFFECT_CHRISTMAS:
             commands = ((protocol.brightness(percent),) if self.is_on and self.effect == effect
-                        and ATTR_EFFECT not in kwargs else protocol.CHRISTMAS.commands(percent))
+                        and ATTR_EFFECT not in kwargs and not self._needs_full_upload
+                        else protocol.CHRISTMAS.commands(percent))
         else:
             commands = (protocol.power(True), protocol.static_color(
                 round(hs[0]), round(hs[1] * 10), round(level * 1000 / 255)))
         try:
             completed = await self._controller.send(commands)
         except Exception as err:
+            self._command_failed(err)
             raise HomeAssistantError(f"Hello Fairy command failed: {err}") from err
         if completed:
+            self._last_command_error = None
+            self._needs_full_upload = False
             self._attr_is_on = True
             self._attr_brightness = level
             self._attr_hs_color = hs
             self._attr_effect = effect
             self._attr_color_mode = ColorMode.BRIGHTNESS if effect != "Solid" else ColorMode.HS
+            self._remember()
             self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs):
         try:
             completed = await self._controller.off()
         except Exception as err:
+            self._command_failed(err)
             raise HomeAssistantError(f"Hello Fairy off command failed: {err}") from err
         if completed:
+            self._last_command_error = None
+            self._needs_full_upload = True
             self._attr_is_on = False
+            self._remember()
             self.async_write_ha_state()

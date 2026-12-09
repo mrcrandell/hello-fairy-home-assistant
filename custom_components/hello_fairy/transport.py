@@ -1,4 +1,5 @@
 """Home Assistant's Bluetooth adapters, including ESPHome proxies."""
+import asyncio
 from contextlib import asynccontextmanager
 
 from bleak import BleakClient
@@ -12,7 +13,8 @@ class GattWriter:
 
     async def write(self, payload: bytes) -> None:
         # Handle observed on BMSL20 firmware 1.0.8; validate against additional models.
-        await self.client.write_gatt_char(0x0009, payload, response=False)
+        async with asyncio.timeout(10):
+            await self.client.write_gatt_char(0x0009, payload, response=False)
 
 
 @asynccontextmanager

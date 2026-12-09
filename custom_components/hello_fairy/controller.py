@@ -20,20 +20,40 @@ class Controller:
         self._pacing = pacing
         self._lock = asyncio.Lock()
         self._generation = 0
+        self._closed = False
+        self._tasks = set()
 
     async def send(self, commands: tuple[bytes, ...]) -> bool:
+        if self._closed:
+            raise RuntimeError("Controller is unloaded")
+        task = asyncio.current_task()
+        self._tasks.add(task)
         self._generation += 1
         generation = self._generation
-        async with self._lock:
-            if generation != self._generation:
-                return False
-            async with self._connect() as writer:
-                for command in commands:
+        try:
+            async with asyncio.timeout(40):
+                async with self._lock:
                     if generation != self._generation:
                         return False
-                    await writer.write(command)
-                    await asyncio.sleep(self._pacing)
-        return generation == self._generation
+                    async with self._connect() as writer:
+                        for command in commands:
+                            if generation != self._generation:
+                                return False
+                            await writer.write(command)
+                            await asyncio.sleep(self._pacing)
+            return generation == self._generation
+        finally:
+            self._tasks.discard(task)
+
+    async def shutdown(self):
+        """Cancel uploads and release Bluetooth when HA unloads the integration."""
+        self._closed = True
+        self._generation += 1
+        tasks = tuple(self._tasks)
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     async def off(self) -> bool:
         """Supersede an upload; wait for its current write and connection cleanup."""

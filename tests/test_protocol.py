@@ -95,3 +95,23 @@ class TransactionTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(OSError):
             await Controller(connect).off()
         self.assertEqual(disconnected, [True])
+
+    async def test_unload_cancels_inflight_upload_and_releases_connection(self):
+        connected, disconnected = asyncio.Event(), asyncio.Event()
+        class Writer:
+            async def write(self, payload):
+                connected.set()
+                await asyncio.Event().wait()
+        @asynccontextmanager
+        async def connect():
+            try:
+                yield Writer()
+            finally:
+                disconnected.set()
+        controller = Controller(connect, pacing=0)
+        upload = asyncio.create_task(controller.off())
+        await connected.wait()
+        await controller.shutdown()
+        self.assertTrue(upload.cancelled())
+        self.assertTrue(disconnected.is_set())
+        with self.assertRaises(RuntimeError): await controller.off()
