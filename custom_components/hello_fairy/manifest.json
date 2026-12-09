@@ -1,0 +1,17 @@
+{
+  "domain": "hello_fairy",
+  "name": "Hello Fairy",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://github.com/mrcrandell/hello-fairy-home-assistant",
+  "issue_tracker": "https://github.com/mrcrandell/hello-fairy-home-assistant/issues",
+  "codeowners": [
+    "@mrcrandell"
+  ],
+  "dependencies": [
+    "bluetooth"
+  ],
+  "iot_class": "local_push",
+  "integration_type": "device",
+  "requirements": []
+}

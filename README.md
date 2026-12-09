@@ -1,0 +1,51 @@
+# Hello Fairy for Home Assistant
+
+Experimental, local Bluetooth control for Hello Fairy / SSLight light strings.
+
+**Development prototype, not a production release.** The protocol packets were captured on a BMSL20 controller (firmware 1.0.8, 50 bulbs). The new HA Bluetooth transport and entity implementation have not yet been installed or tested against hardware. A separate ESPHome implementation provided the original working command reference.
+
+## Current foundation
+
+- Independent command encoders for power, static HS color, numbered effects, brightness and individual bulbs.
+- One experimental HA light with Solid and Christmas Red & White effects.
+- Requested brightness and selected effect survive HA restarts; startup never powers lights on automatically.
+- Brightness-only changes preserve the Christmas pattern.
+- Serialized Bluetooth transactions; newer requests supersede pending work, including off interrupting uploads.
+- Golden packet fixtures and simulated transport tests.
+
+No cloud account or vendor app is required by this implementation. Connection setup is manual until discovery fingerprints and model compatibility are established.
+
+## Architecture
+
+The Python integration owns device communication and requested state. Conductor (a separate Vue/TypeScript project) consumes normal HA entities and actions. A future standalone TypeScript editor will create saved patterns through the integration.
+
+`custom_components/hello_fairy/protocol.py` and `controller.py` have no Home Assistant dependencies. They are bundled in the integration for development so installation doesn't depend on an unpublished Python package. They can be extracted into a separately versioned library later.
+
+## Development
+
+Python 3.12 or later:
+
+```sh
+python -m unittest discover -s tests -v
+python -m compileall -q custom_components
+```
+
+Tests do not connect to hardware. No dependencies are required for the protocol tests. Running the integration requires a compatible Home Assistant installation with Bluetooth support.
+
+For an isolated development HA instance, copy `custom_components/hello_fairy` into its `config/custom_components` directory, restart, and add **Hello Fairy** through Devices & services. Enter the controller address. Setup currently validates address syntax only; reachability and writes are tested when controlling the light.
+
+Before a live test, disable existing commands/automations targeting that controller and disconnect the vendor app. Concurrent owners can interfere with BLE connections. The ESP32 must provide an active standard Bluetooth proxy; the integration uses HA's Bluetooth stack, not the bespoke ESPHome API actions.
+
+## Known limits
+
+- No physical-state readback has been established. Entity state is assumed/requested; successful GATT writes do not prove the bulbs changed.
+- On restart the entity reports off until another command; the physical string may still be lit. Startup-state reconciliation remains an open design item.
+- Transport uses characteristic handle `0x0009`, observed on one controller. Other firmware may differ.
+- Only a 50-bulb model is accepted by the built-in pattern encoder.
+- No hardware verification of this integration, HA integration test suite, automatic discovery, configurable saved patterns, animation editor, or distribution packaging yet.
+- Controller availability reporting, retry policy, unload cancellation, and persistence of state while effects expose brightness-only color mode need further work.
+- No automatic retry of partial uploads: errors propagate and the next explicit pattern request resends the complete pattern.
+
+See [architecture and milestones](docs/architecture.md) and [protocol evidence](docs/protocol.md).
+
+This project is independent of the device/app manufacturer. No vendor code, app assets, raw system captures, credentials, or Apple diagnostic profiles are included.

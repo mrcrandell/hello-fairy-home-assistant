@@ -1,0 +1,32 @@
+# Architecture and milestones
+
+## Boundaries
+
+- Protocol: pure byte encoding and explicit model capabilities. No household names or schedules.
+- Controller: one connection and ordered transaction per device, bounded pacing and cancellation between writes. The latest request supersedes earlier work; off can preempt uploads after the current write.
+- HA adapter: device configuration, Bluetooth adapter selection through HA, entities, pattern persistence and diagnostics.
+- Conductor: everyday touch controls, subscribed HA state, named patterns and command errors.
+- Editor: separate future TypeScript application; no raw BLE access from the browser.
+
+Saved pattern schema v1 starts with named static patterns containing exactly 50 palette codes. Red is 0, white is 255, and erased is 254. The protocol model is intentionally narrower than the future editor model. Arbitrary RGB/HS palettes and animation frame semantics need more evidence before being exposed as general capabilities.
+
+## Delivery order
+
+1. Packet-tested protocol and prototype HA adapter (this foundation).
+2. Isolated HA integration tests for config flow, state restoration, errors, overlapping requests and unload.
+3. Controlled hardware transport proof through an ESPHome proxy: power, neutral white, static red/white, brightness, off, reconnect.
+4. Preserve selected pattern, brightness and availability consistently across restarts; define command result reporting for Conductor.
+5. Migrate one existing accessory with explicit entity-ID preservation and rollback instructions.
+6. Add native HA dashboard controls, saved-pattern storage/actions, and Conductor controls.
+7. Build the separate pattern editor, then expand animation and device compatibility.
+
+## Decisions before a release
+
+- Resolve characteristic UUID dynamically after collecting service metadata; retain handle only as a documented model-specific fallback.
+- Add retry/recovery without replaying stale intent or delaying off indefinitely.
+- Cancel in-flight work on integration unload.
+- Decide whether a wake/power event restores the selected pattern or the last known physical state. No physical-state confirmation currently exists.
+- Restore patterns independently of color-mode-dependent light attributes.
+- Keep device firmware playback autonomous once a supported pattern is uploaded.
+
+No live home configuration is modified by this repository's tests or setup scripts.

@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hello Fairy (experimental)",
+        "description": "Enter a BMSL20 controller Bluetooth address. Setup stores the address only; it does not verify connectivity. Disable any previous integration for this controller before testing.",
+        "data": {
+          "address": "Bluetooth address"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Enter an address in AA:BB:CC:DD:EE:FF format."
+    },
+    "abort": {
+      "already_configured": "This controller is already configured."
+    }
+  }
+}

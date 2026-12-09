@@ -1,0 +1,382 @@
+[
+  {
+    "sequence": 1,
+    "hex": "AA A6 B2 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F 20 21 22 23 24 25 26 27 28 29 2A 2B 2C 2D 2E 2F 30 31 32 33 34 35 36 37 38 39 3A 3B 3C 3D 3E 3F 40 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50 51 52 53 54 55 56 57 58 59 5A 5B 5C 5D 5E 5F 60 61 62 63 64 65 66 67 68 69 6A 6B 6C 6D 6E 6F 70 71 72 73 74 75 76 77 78 79 7A 7B 7C 7D 7E 7F 80 81 82 83 84 85 86 87 88 89 8A 8B 8C 8D 8E 8F 90 91 92 93 94 95 96 97 98 99 9A 9B 9C 9D 9E 9F A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 AA AB AC AD AE AF B0 B1 8B"
+  },
+  {
+    "sequence": 2,
+    "hex": "AA D0 04 00 63 46 03 BB"
+  },
+  {
+    "sequence": 3,
+    "hex": "AA D0 04 00 63 64 01 BB"
+  },
+  {
+    "sequence": 4,
+    "hex": "AA D0 04 00 63 64 00 BB"
+  },
+  {
+    "sequence": 5,
+    "hex": "AA DA 04 00 00 00 00 BB"
+  },
+  {
+    "sequence": 6,
+    "hex": "AA DA 04 00 00 01 FF BB"
+  },
+  {
+    "sequence": 7,
+    "hex": "AA DA 04 00 00 1D FF BB"
+  },
+  {
+    "sequence": 8,
+    "hex": "AA DA 04 00 00 1D FE BB"
+  },
+  {
+    "sequence": 9,
+    "hex": "AA DA 04 00 00 1D FF BB"
+  },
+  {
+    "sequence": 10,
+    "hex": "AA DA 04 00 00 01 FE BB"
+  },
+  {
+    "sequence": 11,
+    "hex": "AA DA 04 01 00 00 FF BB"
+  },
+  {
+    "sequence": 12,
+    "hex": "AA DA 5B 00 00 00 00 00 01 01 00 02 03 00 03 05 00 04 07 00 05 09 00 06 0B 00 07 0C 00 08 0E 00 09 10 00 0A 12 00 0B 14 00 0C 16 00 0D 17 00 0E 19 00 0F 1B 00 10 1D 00 11 1F 00 12 21 00 13 22 00 14 24 00 15 26 00 16 28 00 17 2A 00 18 2C 00 19 2D 00 1A 2F 00 1B 31 00 1C 33 00 1D 35 BB"
+  },
+  {
+    "sequence": 13,
+    "hex": "AA DA 3D 00 00 1E 37 00 1F 38 00 20 3A 00 21 3C 00 22 3E 00 23 40 00 24 42 00 25 43 00 26 45 00 27 47 00 28 49 00 29 4B 00 2A 4D 00 2B 4E 00 2C 50 00 2D 52 00 2E 54 00 2F 56 00 30 58 00 31 5A BB"
+  },
+  {
+    "sequence": 14,
+    "hex": "AA D0 04 00 63 64 01 BB"
+  },
+  {
+    "sequence": 15,
+    "hex": "AA D0 04 02 63 64 01 BB"
+  },
+  {
+    "sequence": 16,
+    "hex": "AA D0 04 01 63 64 01 BB"
+  },
+  {
+    "sequence": 17,
+    "hex": "AA D0 04 04 63 64 01 BB"
+  },
+  {
+    "sequence": 18,
+    "hex": "AA D0 04 03 63 64 01 BB"
+  },
+  {
+    "sequence": 19,
+    "hex": "AA D0 04 05 63 64 01 BB"
+  },
+  {
+    "sequence": 20,
+    "hex": "AA D0 04 06 63 64 01 BB"
+  },
+  {
+    "sequence": 21,
+    "hex": "AA D0 04 00 63 64 01 BB"
+  },
+  {
+    "sequence": 22,
+    "hex": "AA 11 01 01 BB"
+  },
+  {
+    "sequence": 23,
+    "hex": "AA 11 01 00 BB"
+  },
+  {
+    "sequence": 24,
+    "hex": "AA D0 04 00 63 64 01 BB"
+  },
+  {
+    "sequence": 25,
+    "hex": "AA D0 04 00 63 32 01 BB"
+  },
+  {
+    "sequence": 26,
+    "hex": "AA D7 02 01 00 DD"
+  },
+  {
+    "sequence": 27,
+    "hex": "AA D0 04 00 63 32 02 BB"
+  },
+  {
+    "sequence": 28,
+    "hex": "AA DC 01 00 BB"
+  },
+  {
+    "sequence": 29,
+    "hex": "AA D0 04 00 63 32 00 BB"
+  },
+  {
+    "sequence": 30,
+    "hex": "AA D7 02 01 01 DD"
+  },
+  {
+    "sequence": 31,
+    "hex": "AA DA 04 00 00 00 00 BB"
+  },
+  {
+    "sequence": 32,
+    "hex": "AA D7 02 01 02 DD"
+  },
+  {
+    "sequence": 33,
+    "hex": "AA D7 02 02 00 DD"
+  },
+  {
+    "sequence": 34,
+    "hex": "AA DA 04 01 00 00 00 BB"
+  },
+  {
+    "sequence": 35,
+    "hex": "AA D7 02 02 02 DD"
+  },
+  {
+    "sequence": 36,
+    "hex": "AA D0 04 00 63 32 02 BB"
+  },
+  {
+    "sequence": 37,
+    "hex": "AA DC 01 00 BB"
+  },
+  {
+    "sequence": 38,
+    "hex": "AA D0 04 00 63 32 02 BB"
+  },
+  {
+    "sequence": 39,
+    "hex": "AA DC 01 01 BB"
+  },
+  {
+    "sequence": 40,
+    "hex": "AA D0 04 00 63 32 02 BB"
+  },
+  {
+    "sequence": 41,
+    "hex": "AA DC 01 00 BB"
+  },
+  {
+    "sequence": 42,
+    "hex": "AA D0 04 00 63 32 01 BB"
+  },
+  {
+    "sequence": 43,
+    "hex": "AA D0 04 00 63 32 00 BB"
+  },
+  {
+    "sequence": 44,
+    "hex": "AA DA 04 00 00 00 00 BB"
+  },
+  {
+    "sequence": 45,
+    "hex": "AA DA 04 00 00 02 00 BB"
+  },
+  {
+    "sequence": 46,
+    "hex": "AA DA 04 00 00 04 00 BB"
+  },
+  {
+    "sequence": 47,
+    "hex": "AA DA 04 00 00 06 00 BB"
+  },
+  {
+    "sequence": 48,
+    "hex": "AA DA 04 00 00 08 00 BB"
+  },
+  {
+    "sequence": 49,
+    "hex": "AA DA 04 00 00 0A 00 BB"
+  },
+  {
+    "sequence": 50,
+    "hex": "AA DA 04 00 00 0C 00 BB"
+  },
+  {
+    "sequence": 51,
+    "hex": "AA DA 04 00 00 0E 00 BB"
+  },
+  {
+    "sequence": 52,
+    "hex": "AA DA 04 00 00 10 00 BB"
+  },
+  {
+    "sequence": 53,
+    "hex": "AA DA 04 00 00 12 00 BB"
+  },
+  {
+    "sequence": 54,
+    "hex": "AA DA 04 00 00 14 00 BB"
+  },
+  {
+    "sequence": 55,
+    "hex": "AA DA 04 00 00 16 00 BB"
+  },
+  {
+    "sequence": 56,
+    "hex": "AA DA 04 00 00 18 00 BB"
+  },
+  {
+    "sequence": 57,
+    "hex": "AA DA 04 00 00 1A 00 BB"
+  },
+  {
+    "sequence": 58,
+    "hex": "AA DA 04 00 00 1C 00 BB"
+  },
+  {
+    "sequence": 59,
+    "hex": "AA DA 04 00 00 1E 00 BB"
+  },
+  {
+    "sequence": 60,
+    "hex": "AA DA 04 00 00 20 00 BB"
+  },
+  {
+    "sequence": 61,
+    "hex": "AA DA 04 00 00 22 00 BB"
+  },
+  {
+    "sequence": 62,
+    "hex": "AA DA 04 00 00 24 00 BB"
+  },
+  {
+    "sequence": 63,
+    "hex": "AA DA 04 00 00 26 00 BB"
+  },
+  {
+    "sequence": 64,
+    "hex": "AA DA 04 00 00 28 00 BB"
+  },
+  {
+    "sequence": 65,
+    "hex": "AA DA 04 00 00 2A 00 BB"
+  },
+  {
+    "sequence": 66,
+    "hex": "AA DA 04 00 00 2C 00 BB"
+  },
+  {
+    "sequence": 67,
+    "hex": "AA DA 04 00 00 2E 00 BB"
+  },
+  {
+    "sequence": 68,
+    "hex": "AA DA 04 00 00 30 00 BB"
+  },
+  {
+    "sequence": 69,
+    "hex": "AA DA 04 00 00 01 FF BB"
+  },
+  {
+    "sequence": 70,
+    "hex": "AA DA 04 00 00 03 FF BB"
+  },
+  {
+    "sequence": 71,
+    "hex": "AA DA 04 00 00 05 FF BB"
+  },
+  {
+    "sequence": 72,
+    "hex": "AA DA 04 00 00 07 FF BB"
+  },
+  {
+    "sequence": 73,
+    "hex": "AA DA 04 00 00 09 FF BB"
+  },
+  {
+    "sequence": 74,
+    "hex": "AA DA 04 00 00 0B FF BB"
+  },
+  {
+    "sequence": 75,
+    "hex": "AA DA 04 00 00 0D FF BB"
+  },
+  {
+    "sequence": 76,
+    "hex": "AA DA 04 00 00 0F FF BB"
+  },
+  {
+    "sequence": 77,
+    "hex": "AA DA 04 00 00 11 FF BB"
+  },
+  {
+    "sequence": 78,
+    "hex": "AA DA 04 00 00 13 FF BB"
+  },
+  {
+    "sequence": 79,
+    "hex": "AA DA 04 00 00 15 FF BB"
+  },
+  {
+    "sequence": 80,
+    "hex": "AA DA 04 00 00 17 FF BB"
+  },
+  {
+    "sequence": 81,
+    "hex": "AA DA 04 00 00 19 FF BB"
+  },
+  {
+    "sequence": 82,
+    "hex": "AA DA 04 00 00 1B FF BB"
+  },
+  {
+    "sequence": 83,
+    "hex": "AA DA 04 00 00 1D FF BB"
+  },
+  {
+    "sequence": 84,
+    "hex": "AA DA 04 00 00 1F FF BB"
+  },
+  {
+    "sequence": 85,
+    "hex": "AA DA 04 00 00 21 FF BB"
+  },
+  {
+    "sequence": 86,
+    "hex": "AA DA 04 00 00 23 FF BB"
+  },
+  {
+    "sequence": 87,
+    "hex": "AA DA 04 00 00 25 FF BB"
+  },
+  {
+    "sequence": 88,
+    "hex": "AA DA 04 00 00 27 FF BB"
+  },
+  {
+    "sequence": 89,
+    "hex": "AA DA 04 00 00 29 FF BB"
+  },
+  {
+    "sequence": 90,
+    "hex": "AA DA 04 00 00 2B FF BB"
+  },
+  {
+    "sequence": 91,
+    "hex": "AA DA 04 00 00 2D FF BB"
+  },
+  {
+    "sequence": 92,
+    "hex": "AA DA 04 00 00 2F FF BB"
+  },
+  {
+    "sequence": 93,
+    "hex": "AA DA 04 00 00 31 FF BB"
+  },
+  {
+    "sequence": 94,
+    "hex": "AA D0 04 00 63 32 01 BB"
+  },
+  {
+    "sequence": 95,
+    "hex": "AA 12 01 64 BB"
+  }
+]

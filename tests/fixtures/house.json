@@ -1,0 +1,234 @@
+[
+  {
+    "effect": 1,
+    "hex": "AA 03 07 02 01 03 E8 00 36 00 FF D7"
+  },
+  {
+    "effect": 2,
+    "hex": "AA 03 07 02 02 03 E8 00 36 00 FF D8"
+  },
+  {
+    "effect": 3,
+    "hex": "AA 03 07 02 03 03 E8 00 36 00 FF D9"
+  },
+  {
+    "effect": 4,
+    "hex": "AA 03 07 02 04 03 E8 00 36 00 FF DA"
+  },
+  {
+    "effect": 5,
+    "hex": "AA 03 07 02 05 03 E8 00 36 00 FF DB"
+  },
+  {
+    "effect": 6,
+    "hex": "AA 03 07 02 06 03 E8 00 36 00 FF DC"
+  },
+  {
+    "effect": 7,
+    "hex": "AA 03 07 02 07 03 E8 00 36 00 FF DD"
+  },
+  {
+    "effect": 8,
+    "hex": "AA 03 07 02 08 03 E8 00 36 00 FF DE"
+  },
+  {
+    "effect": 9,
+    "hex": "AA 03 07 02 09 03 E8 00 36 00 FF DF"
+  },
+  {
+    "effect": 10,
+    "hex": "AA 03 07 02 0A 03 E8 00 36 00 FF E0"
+  },
+  {
+    "effect": 11,
+    "hex": "AA 03 07 02 0B 03 E8 00 36 00 FF E1"
+  },
+  {
+    "effect": 12,
+    "hex": "AA 03 07 02 0C 03 E8 00 36 00 FF E2"
+  },
+  {
+    "effect": 13,
+    "hex": "AA 03 07 02 0D 03 E8 00 36 00 FF E3"
+  },
+  {
+    "effect": 14,
+    "hex": "AA 03 07 02 0E 03 E8 00 36 00 FF E4"
+  },
+  {
+    "effect": 15,
+    "hex": "AA 03 07 02 0F 03 E8 00 36 00 FF E5"
+  },
+  {
+    "effect": 16,
+    "hex": "AA 03 07 02 10 03 E8 00 36 00 FF E6"
+  },
+  {
+    "effect": 17,
+    "hex": "AA 03 07 02 11 03 E8 00 36 00 FF E7"
+  },
+  {
+    "effect": 18,
+    "hex": "AA 03 07 02 12 03 E8 00 36 00 FF E8"
+  },
+  {
+    "effect": 19,
+    "hex": "AA 03 07 02 13 03 E8 00 36 00 FF E9"
+  },
+  {
+    "effect": 20,
+    "hex": "AA 03 07 02 14 03 E8 00 36 00 FF EA"
+  },
+  {
+    "effect": 21,
+    "hex": "AA 03 07 02 15 03 E8 00 36 00 FF EB"
+  },
+  {
+    "effect": 22,
+    "hex": "AA 03 07 02 16 03 E8 00 36 00 FF EC"
+  },
+  {
+    "effect": 23,
+    "hex": "AA 03 07 02 17 03 E8 00 36 00 FF ED"
+  },
+  {
+    "effect": 24,
+    "hex": "AA 03 07 02 18 03 E8 00 36 00 FF EE"
+  },
+  {
+    "effect": 25,
+    "hex": "AA 03 07 02 19 03 E8 00 36 00 FF EF"
+  },
+  {
+    "effect": 26,
+    "hex": "AA 03 07 02 1A 03 E8 00 36 00 FF F0"
+  },
+  {
+    "effect": 27,
+    "hex": "AA 03 07 02 1B 03 E8 00 36 00 FF F1"
+  },
+  {
+    "effect": 28,
+    "hex": "AA 03 07 02 1C 03 E8 00 36 00 FF F2"
+  },
+  {
+    "effect": 29,
+    "hex": "AA 03 07 02 1D 03 E8 00 36 00 FF F3"
+  },
+  {
+    "effect": 30,
+    "hex": "AA 03 07 02 1E 03 E8 00 36 00 FF F4"
+  },
+  {
+    "effect": 31,
+    "hex": "AA 03 07 02 1F 03 E8 00 36 00 FF F5"
+  },
+  {
+    "effect": 32,
+    "hex": "AA 03 07 02 20 03 E8 00 36 00 FF F6"
+  },
+  {
+    "effect": 33,
+    "hex": "AA 03 07 02 21 03 E8 00 36 00 FF F7"
+  },
+  {
+    "effect": 34,
+    "hex": "AA 03 07 02 22 03 E8 00 36 00 FF F8"
+  },
+  {
+    "effect": 35,
+    "hex": "AA 03 07 02 23 03 E8 00 36 00 FF F9"
+  },
+  {
+    "effect": 36,
+    "hex": "AA 03 07 02 24 03 E8 00 36 00 FF FA"
+  },
+  {
+    "effect": 37,
+    "hex": "AA 03 07 02 25 03 E8 00 36 00 FF FB"
+  },
+  {
+    "effect": 38,
+    "hex": "AA 03 07 02 26 03 E8 00 36 00 FF FC"
+  },
+  {
+    "effect": 39,
+    "hex": "AA 03 07 02 27 03 E8 00 36 00 FF FD"
+  },
+  {
+    "effect": 40,
+    "hex": "AA 03 07 02 28 03 E8 00 36 00 FF FE"
+  },
+  {
+    "effect": 41,
+    "hex": "AA 03 07 02 29 03 E8 00 36 00 FF FF"
+  },
+  {
+    "effect": 42,
+    "hex": "AA 03 07 02 2A 03 E8 00 36 00 FF 00"
+  },
+  {
+    "effect": 43,
+    "hex": "AA 03 07 02 2B 03 E8 00 36 00 FF 01"
+  },
+  {
+    "effect": 44,
+    "hex": "AA 03 07 02 2C 03 E8 00 36 00 FF 02"
+  },
+  {
+    "effect": 45,
+    "hex": "AA 03 07 02 2D 03 E8 00 36 00 FF 03"
+  },
+  {
+    "effect": 46,
+    "hex": "AA 03 07 02 2E 03 E8 00 36 00 FF 04"
+  },
+  {
+    "effect": 47,
+    "hex": "AA 03 07 02 2F 03 E8 00 36 00 FF 05"
+  },
+  {
+    "effect": 48,
+    "hex": "AA 03 07 02 30 03 E8 00 36 00 FF 06"
+  },
+  {
+    "effect": 49,
+    "hex": "AA 03 07 02 31 03 E8 00 36 00 FF 07"
+  },
+  {
+    "effect": 50,
+    "hex": "AA 03 07 02 32 03 E8 00 36 00 FF 08"
+  },
+  {
+    "effect": 51,
+    "hex": "AA 03 07 02 33 03 E8 00 36 00 FF 09"
+  },
+  {
+    "effect": 52,
+    "hex": "AA 03 07 02 34 03 E8 00 36 00 FF 0A"
+  },
+  {
+    "effect": 53,
+    "hex": "AA 03 07 02 35 03 E8 00 36 00 FF 0B"
+  },
+  {
+    "effect": 54,
+    "hex": "AA 03 07 02 36 03 E8 00 36 00 FF 0C"
+  },
+  {
+    "effect": 55,
+    "hex": "AA 03 07 02 37 03 E8 00 36 00 FF 0D"
+  },
+  {
+    "effect": 56,
+    "hex": "AA 03 07 02 38 03 E8 00 36 00 FF 0E"
+  },
+  {
+    "effect": 57,
+    "hex": "AA 03 07 02 39 03 E8 00 36 00 FF 0F"
+  },
+  {
+    "effect": 58,
+    "hex": "AA 03 07 02 3A 03 E8 00 36 00 FF 10"
+  }
+]
