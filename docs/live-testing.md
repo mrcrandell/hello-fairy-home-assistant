@@ -34,7 +34,7 @@ The native UI shows a generic light icon/color for an effect, rather than a red/
 
 Runtime revision `7ebcea0`; 14 local automated tests cover packet encoding, cancellation,
 transaction timeout, missing advertisements, connection cleanup, state restoration and
-failure/retry behavior. The initial 12-test subset also passed on the HA host.
+failure/retry behavior. All 14 tests also passed on the HA host.
 
 Live checks passed:
 
@@ -68,3 +68,8 @@ Apple Home, the old template accessory disappeared and the replacement was ident
 as manufacturer Hello Fairy, model BMSL20 (experimental), serial `light.christmas_light`.
 Its display name and room were restored to Christmas Light / Front Yard. An Apple Home
 off request was confirmed as off in HA with the pattern still remembered.
+
+The subsequent Apple Home on request was confirmed in HA as on, Christmas Red &
+White, brightness 255/255, with no command error. The 11 PM schedule remained
+enabled and the HA configuration repository was clean at revision `72ebde6`.
+Rollback configuration and entity metadata were saved privately on the HA host.
