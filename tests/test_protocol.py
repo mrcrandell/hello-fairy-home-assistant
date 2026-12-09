@@ -115,3 +115,17 @@ class TransactionTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(upload.cancelled())
         self.assertTrue(disconnected.is_set())
         with self.assertRaises(RuntimeError): await controller.off()
+
+    async def test_timeout_releases_connection(self):
+        from unittest.mock import patch
+        real_timeout = asyncio.timeout
+        disconnected = []
+        class Writer:
+            async def write(self, payload): await asyncio.Event().wait()
+        @asynccontextmanager
+        async def connect():
+            try: yield Writer()
+            finally: disconnected.append(True)
+        with patch.object(asyncio, "timeout", side_effect=lambda _: real_timeout(0.01)):
+            with self.assertRaises(TimeoutError): await Controller(connect).off()
+        self.assertEqual(disconnected, [True])

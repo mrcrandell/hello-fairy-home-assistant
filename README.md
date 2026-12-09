@@ -8,7 +8,7 @@ Experimental, local Bluetooth control for Hello Fairy / SSLight light strings.
 
 - Independent command encoders for power, static HS color, numbered effects, brightness and individual bulbs.
 - One experimental HA light with Solid and Christmas Red & White effects.
-- State restoration is implemented but restart persistence remains to be verified; startup never powers lights on automatically.
+- Last successful power, brightness, color and pattern are persisted independently of HA’s off-state attributes. Startup restores assumed state without sending hardware commands.
 - Brightness-only changes preserve the Christmas pattern.
 - Serialized Bluetooth transactions; newer requests supersede pending work, including off interrupting uploads.
 - Golden packet fixtures and simulated transport tests.
@@ -39,11 +39,11 @@ Before a live test, disable existing commands/automations targeting that control
 ## Known limits
 
 - No physical-state readback has been established. Entity state is assumed/requested; successful GATT writes do not prove the bulbs changed.
-- On restart the entity reports off until another command; the physical string may still be lit. Startup-state reconciliation remains an open design item.
+- Restored state is still assumed. The first pattern command after startup or a failed write resends the complete pattern.
 - Transport uses characteristic handle `0x0009`, observed on one controller. Other firmware may differ.
 - Only a 50-bulb model is accepted by the built-in pattern encoder.
-- Initial hardware command/state smoke tests passed for one model. No full HA integration test suite, automatic discovery, configurable saved patterns, animation editor, or distribution packaging yet.
-- Controller availability reporting, retry policy, unload cancellation, and persistence of state while effects expose brightness-only color mode need further work.
+- Initial hardware command/state smoke tests passed for one model. Adapter interface tests cover restoration and error recovery; there is no full HA integration test suite, automatic discovery, configurable saved patterns, animation editor, or distribution packaging yet.
+- No continuous availability probe. Failed commands mark the power state unknown, expose `last_command_error`, and preserve the last successful settings for an explicit retry. Transactions are limited to 40 seconds, individual writes to 10 seconds, and unload cancels active transactions.
 - No automatic retry of partial uploads: errors propagate and the next explicit pattern request resends the complete pattern.
 
 See [architecture and milestones](docs/architecture.md) and [protocol evidence](docs/protocol.md).
