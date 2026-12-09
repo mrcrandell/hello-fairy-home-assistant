@@ -29,3 +29,42 @@ The existing scheduled accessory still owns the production automation. The proto
 Remaining checks: physical red/white and dimming confirmation; restore across HA restart; adapter/proxy selection evidence; unavailable/reconnect behavior; failure/retry policy; cancellation during unload; integration-level automated tests.
 
 The native UI shows a generic light icon/color for an effect, rather than a red/white pattern preview. A Conductor preview is future work.
+
+## State hardening — 2026-12-09
+
+Runtime revision `7ebcea0`; 14 local automated tests cover packet encoding, cancellation,
+transaction timeout, missing advertisements, connection cleanup, state restoration and
+failure/retry behavior. The initial 12-test subset also passed on the HA host.
+
+Live checks passed:
+
+- A failed Bluetooth request produced unknown power state and `last_command_error:
+  TimeoutError`, retaining the previous successful settings.
+- The transport was changed to HA's recommended `bleak-retry-connector` helper,
+  with two connection attempts and bounded disconnect cleanup.
+- Christmas Red & White at brightness 64/255 survived a full Core restart, without
+  a startup command to the controller.
+- Turning off, reloading the integration, and turning on without a new effect
+  restored the same pattern at 64/255.
+- A subsequent brightness-only request restored 255/255 while keeping the pattern.
+
+The first restart test runner received HTTP 502 when Core shut down. Verification
+continued after startup; this was not treated as a failed persistence assertion.
+Restored state remains assumed: there is no hardware state readback.
+
+A household migration then replaced the old template light with the integration,
+retaining its existing HA entity ID, area, label and exposure options. The old registry
+entry was disabled and kept for rollback. The seasonal schedule now selects the named
+pattern directly instead of mixing a template color command with a delayed ESPHome
+pattern upload. Configuration checks and a command through the retained entity ID passed.
+
+HomeKit identity is separate from HA entity identity: the prototype already had a
+new HomeKit accessory ID. Keeping an HA entity ID does not transfer the old template
+accessory's HomeKit ID or Apple Home assignments. Bridge pairing must be verified
+separately during migration; never reset a bridge solely to rename an HA entity.
+
+The paired bridge reloaded successfully and retained both pairing records. On macOS
+Apple Home, the old template accessory disappeared and the replacement was identified
+as manufacturer Hello Fairy, model BMSL20 (experimental), serial `light.christmas_light`.
+Its display name and room were restored to Christmas Light / Front Yard. An Apple Home
+off request was confirmed as off in HA with the pattern still remembered.
