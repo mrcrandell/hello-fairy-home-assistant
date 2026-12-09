@@ -2,13 +2,13 @@
 
 Experimental, local Bluetooth control for Hello Fairy / SSLight light strings.
 
-**Development prototype, not a production release.** The protocol packets were captured on a BMSL20 controller (firmware 1.0.8, 50 bulbs). The new HA Bluetooth transport and entity implementation have not yet been installed or tested against hardware. A separate ESPHome implementation provided the original working command reference.
+**Development prototype, not a production release.** The protocol packets were captured on a BMSL20 controller (firmware 1.0.8, 50 bulbs). The HA Bluetooth transport and entity implementation passed an initial live command/state test on this model on 2026-12-09; physical appearance has not been independently confirmed. See [live test results](docs/live-testing.md). A separate ESPHome implementation provided the original working command reference.
 
 ## Current foundation
 
 - Independent command encoders for power, static HS color, numbered effects, brightness and individual bulbs.
 - One experimental HA light with Solid and Christmas Red & White effects.
-- Requested brightness and selected effect survive HA restarts; startup never powers lights on automatically.
+- State restoration is implemented but restart persistence remains to be verified; startup never powers lights on automatically.
 - Brightness-only changes preserve the Christmas pattern.
 - Serialized Bluetooth transactions; newer requests supersede pending work, including off interrupting uploads.
 - Golden packet fixtures and simulated transport tests.
@@ -42,7 +42,7 @@ Before a live test, disable existing commands/automations targeting that control
 - On restart the entity reports off until another command; the physical string may still be lit. Startup-state reconciliation remains an open design item.
 - Transport uses characteristic handle `0x0009`, observed on one controller. Other firmware may differ.
 - Only a 50-bulb model is accepted by the built-in pattern encoder.
-- No hardware verification of this integration, HA integration test suite, automatic discovery, configurable saved patterns, animation editor, or distribution packaging yet.
+- Initial hardware command/state smoke tests passed for one model. No full HA integration test suite, automatic discovery, configurable saved patterns, animation editor, or distribution packaging yet.
 - Controller availability reporting, retry policy, unload cancellation, and persistence of state while effects expose brightness-only color mode need further work.
 - No automatic retry of partial uploads: errors propagate and the next explicit pattern request resends the complete pattern.
 
