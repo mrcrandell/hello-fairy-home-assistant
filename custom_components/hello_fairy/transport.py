@@ -3,6 +3,7 @@ import asyncio
 from contextlib import asynccontextmanager
 
 from bleak import BleakClient
+from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 from homeassistant.components import bluetooth
 from homeassistant.exceptions import HomeAssistantError
 
@@ -22,5 +23,11 @@ async def connect(hass, address):
     device = bluetooth.async_ble_device_from_address(hass, address, connectable=True)
     if device is None:
         raise HomeAssistantError("No connectable Bluetooth adapter can currently see this controller")
-    async with BleakClient(device, timeout=15) as client:
+    client = await establish_connection(
+        BleakClientWithServiceCache, device, device.name or "Hello Fairy", max_attempts=2,
+    )
+    try:
         yield GattWriter(client)
+    finally:
+        async with asyncio.timeout(10):
+            await client.disconnect()
