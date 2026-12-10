@@ -105,3 +105,37 @@ state, and successful command completion; physical bulb output was not independe
 observed. The narrow-screen layout and failure/retry UI were tested in the local
 device-free playground, not by deliberately breaking the production Bluetooth link.
 No Bluetooth protocol or ESPHome firmware changes were made for this deployment.
+
+## Reliability diagnostics deployment — 2026-12-10
+
+Version `0.2.1`, runtime source revision `38b164f`, was backed up and deployed to
+Core 2026.12.1. All 18 fast Python tests passed on the HA host, and HA's configuration
+check passed before the approved Core restart. The 15 real-HA tests (Core 2026.10.4
+with mocked Bluetooth), 18 fast tests, and 18 frontend tests passed locally and in CI.
+
+Live checks passed:
+
+- Restart restored off, the remembered Christmas Red & White pattern, brightness
+  255/255 and the previous solid-color setting without a startup command.
+- White from off, full pattern upload, and brightness changes completed with the
+  expected HA state. Brightness changes retained the selected pattern.
+- Off interrupted a pending pattern upload. The journal recorded that upload as
+  `superseded` and the off request as `completed`.
+- A subsequent complete pattern upload took about six seconds. Its final entity
+  context and recorded command context both matched the initiating WebSocket
+  service request, beyond HA's normal five-second entity-context window.
+- Another explicit off command while already off produced a new completed
+  command record, confirming that assumed off state does not suppress the write.
+- The live diagnostics endpoint returned evidence with request contexts redacted.
+- The integration entry was loaded, and no Hello Fairy errors appeared in HA's
+  system-log buffer. The MCP connection also recovered after startup.
+
+The card resource was updated to `v=0.2.1`; its expandable result and local timestamp
+rendered correctly. Exact original power, brightness, pattern and remembered solid
+color were restored. Final state was off with no command error; the 11 PM automation
+remained enabled. The household configuration working tree was clean. Private
+rollback and initial/final state copies were retained on the HA host.
+
+These are successful command, context, and state checks, without independent bulb
+observation. No physical radio outage was induced; failure/timeout paths were tested
+in the automated suites. No household schedule or ESPHome firmware was changed.

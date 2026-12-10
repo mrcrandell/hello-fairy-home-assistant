@@ -65,8 +65,9 @@ Bluetooth helper reconnects, stalled writes, and diagnostics redaction.
 Frontend tests cover command evidence and interruption of external pending work.
 
 These tests use fake devices and do not prove physical bulb output or every
-adapter/model combination. Version 0.2.1 is prepared locally; live verification
-on the household HA server is a separate, explicitly approved step.
+adapter/model combination. Version 0.2.1 also passed the approved household
+command/diagnostics checks on Core 2026.12.1; see [live results](live-testing.md).
+Physical bulb output still has no independent readback.
 
 For deployment, back up the installed component, copy the rebuilt runtime, check
 HA configuration, and restart Core to load the changed Python modules (an entry
