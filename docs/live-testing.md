@@ -139,3 +139,39 @@ rollback and initial/final state copies were retained on the HA host.
 These are successful command, context, and state checks, without independent bulb
 observation. No physical radio outage was induced; failure/timeout paths were tested
 in the automated suites. No household schedule or ESPHome firmware was changed.
+
+## Saved presets deployment — 2026-12-10
+
+Version `0.3.0`, runtime revision `bdf6ad1`, was backed up and deployed through
+Studio Code Server to Core 2026.12.1. The 18 fast Python tests passed on the host;
+HA's configuration check passed before Core restarted. All 18 runtime files
+matched the pushed source. The dashboard resource now uses `v=0.3.0`.
+
+Live checks passed:
+
+- Core startup preserved the existing on state, Christmas Red & White pattern,
+  full brightness, remembered solid color, and previous command record.
+- The dashboard saved a pattern with brightness and a solid white color without
+  brightness. Rename and replace worked through their dialogs, leaving output
+  unchanged. Both saved presets powered the light on from off.
+- Applying Bright white retained a test brightness of 128/255. Applying the
+  Christmas preset restored 255/255 and recorded its stable ID in the command.
+- Integration reload retained both preset records and their IDs without sending
+  a startup command. The dashboard rendered the same library afterward.
+- A transient scene restored the starting output; the remembered solid color
+  was restored separately because a pattern's normal HA color attributes are
+  null. Final remembered settings exactly matched the initial snapshot: on,
+  Christmas Red & White, 255/255, and the previous solid HS setting.
+- The light reported no command error, the schedule remained enabled, and the
+  household configuration working tree was clean. Runtime and state rollback
+  copies were retained privately on the HA host.
+
+The browser briefly disconnected during the last checks and recovered after a
+refresh; the server-side checks completed successfully. Save, rename, replace,
+apply, brightness semantics, and persistence were tested live. Delete, permission,
+disk-failure, and invalid-input paths are covered by automated tests; no live
+presets were deleted and no physical radio outage was induced. The final library
+contains Christmas Red & White (100%) and Bright white (keeps brightness).
+
+These checks verify commands and HA state, without independent bulb observation.
+No schedules, entity IDs, Apple Home pairing, or ESPHome firmware were changed.
