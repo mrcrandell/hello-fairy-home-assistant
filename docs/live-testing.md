@@ -73,3 +73,35 @@ The subsequent Apple Home on request was confirmed in HA as on, Christmas Red &
 White, brightness 255/255, with no command error. The 11 PM schedule remained
 enabled and the HA configuration repository was clean at revision `72ebde6`.
 Rollback configuration and entity metadata were saved privately on the HA host.
+
+## Lit control panel deployment — 2026-12-09
+
+Version `0.2.0`, source revision `3f4f9a9`, was installed on the HA host after a
+private backup of the previous component and configuration. The household dashboard
+configuration was fast-forwarded to `3a20482`; its working tree was clean afterward.
+The frontend module resource was registered once through HA's resource API.
+
+Validation passed:
+
+- 16 frontend tests, strict TypeScript checks, linting, formatting, and the production
+  build passed locally and in GitHub CI. The packaged runtime archive was inspected.
+- All 16 Python tests passed locally and on the HA host.
+- HA's configuration check passed before the Core restart.
+- After restart, the existing production light retained Christmas Red & White at
+  brightness 255/255, with no command error.
+- The live dashboard rendered the common swatches, selected pattern, brightness,
+  custom color picker, house theme, and configured 11 PM shutoff label.
+- Selecting Blue changed HA state to the matching solid color. Keyboard brightness
+  changes reached 1% and 100% without changing the selected solid color.
+- Selecting Christmas Red & White completed the pattern upload. Power off retained
+  the pattern; selecting that pattern while off turned the light back on.
+- A custom RGB selection of `93, 35, 68` reached HA as HS `325.9, 62.4` and
+  brightness 93/255, matching the color picker's brightness semantics.
+- Final state was restored to on, Christmas Red & White, brightness 255/255, with
+  no command error. The seasonal automation remained enabled.
+
+The dashboard was left open in Chrome. These checks verify UI interactions, HA
+state, and successful command completion; physical bulb output was not independently
+observed. The narrow-screen layout and failure/retry UI were tested in the local
+device-free playground, not by deliberately breaking the production Bluetooth link.
+No Bluetooth protocol or ESPHome firmware changes were made for this deployment.
