@@ -3,7 +3,7 @@ import type { CardConfig, HomeAssistant, LightAction } from '../types';
 import { lightModel } from '../domain/light-state';
 import '../components/hello-fairy-controls';
 
-export const CARD_VERSION = '0.2.0';
+export const CARD_VERSION = '0.2.1';
 
 /** HA-specific wrapper. Device communication remains in the Python integration. */
 export class HelloFairyCard extends LitElement {
@@ -104,7 +104,7 @@ export class HelloFairyCard extends LitElement {
       ><hf-light-controls
         .name=${this._config.name || (typeof friendlyName === 'string' ? friendlyName : 'Hello Fairy')}
         .model=${model}
-        .pending=${Boolean(this._pending)}
+        .pending=${Boolean(this._pending) || model.lastCommand?.result === 'pending'}
         .error=${this._clientError || model.error}
         .canRetry=${Boolean(this._failedAction)}
         .footer=${footer.join(' · ')}

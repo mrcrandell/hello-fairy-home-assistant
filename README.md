@@ -14,6 +14,8 @@ Experimental, local Bluetooth control for Hello Fairy / SSLight light strings.
 - Golden packet fixtures and simulated transport tests.
 - Optional Lit/TypeScript dashboard card with common color swatches, pattern
   selection, brightness, custom colors, and command error feedback.
+- Command timing, outcomes and preserved HA request context, with ten recent
+  outcomes and a redacted diagnostics download. See [reliability and diagnostics](docs/reliability.md).
 
 No cloud account or vendor app is required by this implementation. Connection setup is manual until discovery fingerprints and model compatibility are established.
 
@@ -48,7 +50,7 @@ Before a live test, disable existing commands/automations targeting that control
 - Restored state is still assumed. The first pattern command after startup or a failed write resends the complete pattern.
 - Transport uses characteristic handle `0x0009`, observed on one controller. Other firmware may differ.
 - Only a 50-bulb model is accepted by the built-in pattern encoder.
-- Initial hardware command/state smoke tests passed for one model. Adapter interface tests cover restoration and error recovery; there is no full HA integration test suite, automatic discovery, configurable saved patterns, animation editor, or distribution packaging yet.
+- Initial hardware command/state smoke tests passed for one model. Real HA integration tests cover services, nightly scheduling, restoration, cancellation, competing requests and diagnostics with Bluetooth mocked. Automatic discovery, configurable saved patterns, and an animation editor are not implemented yet. A runtime ZIP build is available.
 - No continuous availability probe. Failed commands mark the power state unknown, expose `last_command_error`, and preserve the last successful settings for an explicit retry. Transactions are limited to 40 seconds, individual writes to 10 seconds, and unload cancels active transactions.
 - No automatic retry of partial uploads: errors propagate and the next explicit pattern request resends the complete pattern.
 

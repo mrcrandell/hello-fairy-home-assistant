@@ -1,0 +1,8 @@
+# Bundles HA Core 2026.10.4 and its pytest fixtures; isolate from the fast unit suite.
+pytest-homeassistant-custom-component==0.13.375
+# HA's Bluetooth/USB modules import these optional platform requirements.
+aiousbwatcher==1.1.2
+serialx==1.11.0
+dbus-fast==5.0.22
+bleak==3.0.2
+habluetooth==7.1.2

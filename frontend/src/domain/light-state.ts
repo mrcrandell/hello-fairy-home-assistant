@@ -32,6 +32,19 @@ export function lightModel(entity?: HassEntity): LightModel {
       supportsPattern: false,
     };
   const attrs = entity.attributes;
+  const command = attrs.last_command as Record<string, unknown> | null;
+  const lastCommand =
+    command &&
+    typeof command.action === 'string' &&
+    typeof command.result === 'string' &&
+    typeof command.started_at === 'string'
+      ? {
+          action: command.action,
+          result: command.result,
+          startedAt: command.started_at,
+          finishedAt: typeof command.finished_at === 'string' ? command.finished_at : null,
+        }
+      : undefined;
   const saved =
     attrs.remembered_state && typeof attrs.remembered_state === 'object'
       ? (attrs.remembered_state as Record<string, unknown>)
@@ -52,6 +65,7 @@ export function lightModel(entity?: HassEntity): LightModel {
       : COLOR_PRESETS.find((p) => p.hs && matchesHs(p.hs, hs));
   return {
     exists: true,
+    lastCommand,
     blocked: entity.state === 'unavailable',
     state: entity.state,
     isOn,

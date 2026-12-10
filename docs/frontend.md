@@ -22,7 +22,7 @@ for UI work without a Home Assistant installation.
 npm run check                 # lint, formatting, tests, typecheck and production build
 npm run test:watch
 npm run format
-npm run pack:integration      # creates dist/hello-fairy-0.2.0.zip
+npm run pack:integration      # creates dist/hello-fairy-0.2.1.zip
 ```
 
 The built browser module and third-party notices are committed in
@@ -66,7 +66,7 @@ Install/update the integration files, then restart HA once to register the stati
 asset route. In dashboard Resources, add a **JavaScript module**:
 
 ```text
-/hello_fairy_static/hello-fairy-card.js?v=0.2.0
+/hello_fairy_static/hello-fairy-card.js?v=0.2.1
 ```
 
 Add a manual dashboard card using `examples/dashboard-card.yaml`, substituting the
@@ -107,6 +107,9 @@ leave an already-open client running its previous module until refreshed.
   error loaded from elsewhere is displayed without inventing an unknown request.
 - Power off can interrupt a pending upload. An older failed action cannot
   overwrite the result of a newer action.
+- Expand **Last command** for the latest transmission outcome and local time.
+  Pending requests from other clients are shown too. Full command evidence and
+  privacy details are in [reliability and diagnostics](reliability.md).
 - The controller still has no physical-state readback. Successful service calls
   and selected swatches do not prove the physical output.
 

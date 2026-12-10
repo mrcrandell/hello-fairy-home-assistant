@@ -17,6 +17,7 @@ for name in ['BRIGHTNESS', 'EFFECT', 'HS_COLOR']:
 class Entity:
     async def async_added_to_hass(self): pass
     def async_write_ha_state(self): pass
+    def async_set_context(self, context): self._context = context
     @property
     def effect_list(self): return self._attr_effect_list
     @property

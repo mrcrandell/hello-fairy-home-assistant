@@ -8,6 +8,23 @@ Add regression fixtures for changed encoders. Exercise command cancellation, par
 
 Python syntax and protocol tests do not replace HA integration tests or hardware verification. Describe which level you tested in each change. Do not copy another project's code without checking its license and retaining required notices.
 
+## Home Assistant integration tests
+
+Create a separate Python 3.14 environment and install `requirements-test.txt`, then
+run `python -m pytest -q --timeout=30`. This pinned fixture release bundles Core
+2026.10.4. CI runs this suite independently of the fast unit suite and frontend
+tests. Production currently uses a newer Core release; live verification remains
+a separate step, and the pinned baseline must be updated deliberately.
+
+`integration_tests/` loads real HA entities, services, automations and restore-state
+helpers. Only the radio connection and frontend static registration are mocked;
+network sockets are disabled. The dependency setup override applies only to this
+integration, leaving HA's automation, trace and light dependencies intact.
+Keep these tests separate from `tests/`, whose lightweight module doubles must
+not leak into the real HA runtime. Use event barriers for competing commands and
+mocked time for schedules. Never use a household controller address or connect to
+a physical radio in this suite.
+
 ## Dashboard card
 
 Use Node 24 LTS and `npm ci`. Run `npm run dev` for a local playground with simulated

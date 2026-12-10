@@ -33,6 +33,7 @@ export interface ColorPreset {
   color?: string;
 }
 export interface LightModel {
+  lastCommand?: { action: string; result: string; startedAt: string; finishedAt: string | null };
   exists: boolean;
   blocked: boolean;
   state: string;

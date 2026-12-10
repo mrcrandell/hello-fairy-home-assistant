@@ -1,4 +1,6 @@
 """One pattern-aware light; state reflects requested commands, not hardware readback."""
+import asyncio
+
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS, ATTR_EFFECT, ATTR_HS_COLOR, ColorMode, LightEntity, LightEntityFeature,
 )
@@ -6,6 +8,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import protocol
+from .commands import CommandJournal
 from .const import DOMAIN, EFFECT_CHRISTMAS
 
 
@@ -31,6 +34,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         self._entry = entry
         self._controller = entry.runtime_data
         self._last_command_error = None
+        self._journal = CommandJournal()
         self._needs_full_upload = True
         self._remember()
         self._attr_unique_id = f"{entry.unique_id}_light"
@@ -43,7 +47,15 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     def extra_state_attributes(self):
         # HA omits normal effect/color/brightness attributes while off.
         return {"remembered_state": self._remembered,
-                "last_command_error": self._last_command_error}
+                "last_command_error": self._last_command_error,
+                **self._journal.attributes()}
+
+    def _publish(self, context):
+        # Entity contexts expire after five seconds. Pattern uploads take longer.
+        # Refresh only with this request's captured context, never a newer caller's.
+        if context is not None:
+            self.async_set_context(context)
+        self.async_write_ha_state()
 
     def _remember(self):
         self._remembered = {
@@ -56,11 +68,13 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         self._needs_full_upload = True
         # Unknown is still controllable, allowing a subsequent request to recover.
         self._attr_is_on = None
-        self.async_write_ha_state()
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
+        unconfirmed = False
         if (last := await self.async_get_last_state()) is not None:
+            self._journal.restore(last.attributes)
+            self._last_command_error = last.attributes.get("last_command_error")
             saved = last.attributes.get("remembered_state") or {
                 "on": last.state == "on",
                 "brightness": last.attributes.get("brightness") or 255,
@@ -78,9 +92,16 @@ class HelloFairyLight(LightEntity, RestoreEntity):
                 self._attr_is_on = bool(saved["on"])
             except (KeyError, TypeError, ValueError):
                 pass
+            interrupted = self._journal.latest and self._journal.latest.get("result") == "interrupted"
+            if interrupted:
+                self._last_command_error = self._journal.latest["error"]
+            if last.state == "unknown" or interrupted:
+                unconfirmed = True
         # Restore assumed state only: startup never writes to or powers on hardware.
         self._attr_color_mode = ColorMode.BRIGHTNESS if self.effect != "Solid" else ColorMode.HS
         self._remember()
+        if unconfirmed:
+            self._attr_is_on = None
 
     async def async_turn_on(self, **kwargs):
         effect = kwargs.get(ATTR_EFFECT, self.effect)
@@ -95,14 +116,16 @@ class HelloFairyLight(LightEntity, RestoreEntity):
             commands = ((protocol.brightness(percent),) if self.is_on and self.effect == effect
                         and ATTR_EFFECT not in kwargs and not self._needs_full_upload
                         else protocol.CHRISTMAS.commands(percent))
+            # A later brightness request must not shortcut a partial pattern upload.
+            if len(commands) > 1:
+                self._needs_full_upload = True
         else:
             commands = (protocol.power(True), protocol.static_color(
                 round(hs[0]), round(hs[1] * 10), round(level * 1000 / 255)))
-        try:
-            completed = await self._controller.send(commands)
-        except Exception as err:
-            self._command_failed(err)
-            raise HomeAssistantError(f"Hello Fairy command failed: {err}") from err
+        completed, context = await self._execute(
+            "turn_on", {"brightness": level, "hs_color": list(hs), "effect": effect},
+            lambda: self._controller.send(commands),
+        )
         if completed:
             self._last_command_error = None
             self._needs_full_upload = False
@@ -112,17 +135,38 @@ class HelloFairyLight(LightEntity, RestoreEntity):
             self._attr_effect = effect
             self._attr_color_mode = ColorMode.BRIGHTNESS if effect != "Solid" else ColorMode.HS
             self._remember()
-            self.async_write_ha_state()
+            self._publish(context)
 
     async def async_turn_off(self, **kwargs):
-        try:
-            completed = await self._controller.off()
-        except Exception as err:
-            self._command_failed(err)
-            raise HomeAssistantError(f"Hello Fairy off command failed: {err}") from err
+        completed, context = await self._execute("turn_off", {}, self._controller.off)
         if completed:
             self._last_command_error = None
             self._needs_full_upload = True
             self._attr_is_on = False
             self._remember()
-            self.async_write_ha_state()
+            self._publish(context)
+
+    async def _execute(self, action, requested, operation):
+        context = getattr(self, "_context", None)
+        record = self._journal.begin(action, requested, context)
+        self._publish(context)
+        try:
+            completed = await operation()
+        except asyncio.CancelledError:
+            self._journal.finish(record, "cancelled")
+            if self._journal.latest is record:
+                self._command_failed(RuntimeError("Command cancelled before completion"))
+                self._publish(context)
+            raise
+        except Exception as err:
+            self._journal.finish(record, "failed", str(err) or type(err).__name__)
+            if self._journal.latest is record:
+                self._command_failed(err)
+                self._publish(context)
+            # Older errors still reach their caller, but cannot overwrite new state.
+            raise HomeAssistantError(f"Hello Fairy {action} command failed: {err}") from err
+        current = self._journal.latest is record
+        self._journal.finish(record, "completed" if completed and current else "superseded")
+        if current and not completed:
+            self._publish(context)
+        return completed and current, context

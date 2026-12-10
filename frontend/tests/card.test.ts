@@ -46,6 +46,38 @@ async function makeCard(state = entity(), config: Partial<CardConfig> = {}) {
 afterEach(() => document.body.replaceChildren());
 
 describe('HA card integration boundary', () => {
+  it('shows transmission evidence without claiming physical confirmation', async () => {
+    const { query } = await makeCard(
+      entity('off', {
+        last_command: {
+          action: 'turn_off',
+          result: 'completed',
+          started_at: '2026-12-10T04:00:00Z',
+          finished_at: '2026-12-10T04:00:01Z',
+        },
+      }),
+    );
+    expect(query('.command-diagnostics summary').textContent).toContain('transmitted');
+    expect(query('.command-diagnostics').textContent).toContain('Bulb output is not confirmed');
+    expect(query('.command-diagnostics time').getAttribute('datetime')).toBe(
+      '2026-12-10T04:00:01Z',
+    );
+  });
+  it('shows an external pending command and lets off interrupt it', async () => {
+    const { card, query, calls } = await makeCard(
+      entity('off', {
+        last_command: {
+          action: 'turn_on',
+          result: 'pending',
+          started_at: '2026-12-10T04:00:00Z',
+        },
+      }),
+    );
+    expect(query('.status').textContent).toBe('Sending command…');
+    query('.power').click();
+    await settle(card);
+    expect(calls).toEqual([['light', 'turn_off', { entity_id: ENTITY }]]);
+  });
   it('validates the configured light domain', () => {
     const card = document.createElement('hello-fairy-card');
     expect(() => card.setConfig({ entity: 'switch.invalid' })).toThrow('Choose a light entity');

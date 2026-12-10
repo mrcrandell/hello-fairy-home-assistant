@@ -1,4 +1,4 @@
-import { LitElement, html, unsafeCSS } from 'lit';
+import { LitElement, html, nothing, unsafeCSS } from 'lit';
 import { live } from 'lit/directives/live.js';
 import {
   mdiLightbulbOutline,
@@ -127,6 +127,25 @@ export class HelloFairyControls extends LitElement {
       <div class="footer" ?hidden=${!this.footer}>
         ${icon(mdiClockOutline)}<span>${this.footer}</span>
       </div>
+      ${
+        m.lastCommand
+          ? html`<details class="command-diagnostics">
+              <summary>
+                Last command:
+                ${m.lastCommand.result === 'completed' ? 'transmitted' : m.lastCommand.result}
+              </summary>
+              <p>
+                ${m.lastCommand.action === 'turn_off' ? 'Turn off' : 'Turn on / adjust'} ·
+                <time datetime=${m.lastCommand.finishedAt || m.lastCommand.startedAt}
+                  >${new Date(
+                    m.lastCommand.finishedAt || m.lastCommand.startedAt,
+                  ).toLocaleString()}</time
+                >
+              </p>
+              <p>Bluetooth transmission status only. Bulb output is not confirmed.</p>
+            </details>`
+          : nothing
+      }
       <div class="error" role="status" aria-live="polite" ?hidden=${!this.error}>
         ${icon(mdiAlertOutline)}<span>${this.error ? `Command failed: ${this.error}` : ''}</span>
         <button
