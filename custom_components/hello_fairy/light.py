@@ -4,7 +4,7 @@ import asyncio
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS, ATTR_EFFECT, ATTR_HS_COLOR, ColorMode, LightEntity, LightEntityFeature,
 )
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import protocol
@@ -13,7 +13,7 @@ from .const import DOMAIN, EFFECT_CHRISTMAS
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([HelloFairyLight(entry)])
+    async_add_entities([HelloFairyLight(entry, hass.data[DOMAIN][entry.entry_id])])
 
 
 class HelloFairyLight(LightEntity, RestoreEntity):
@@ -30,9 +30,11 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     _attr_effect = "Solid"
     _attr_color_mode = ColorMode.HS
 
-    def __init__(self, entry):
+    def __init__(self, entry, presets=None):
         self._entry = entry
         self._controller = entry.runtime_data
+        self._presets = presets
+        self._selected_preset_id = None
         self._last_command_error = None
         self._journal = CommandJournal()
         self._needs_full_upload = True
@@ -47,6 +49,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     def extra_state_attributes(self):
         # HA omits normal effect/color/brightness attributes while off.
         return {"remembered_state": self._remembered,
+                "saved_presets": self._presets.items() if self._presets else [],
+                "active_preset_id": self._active_preset_id(),
                 "last_command_error": self._last_command_error,
                 **self._journal.attributes()}
 
@@ -56,6 +60,54 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         if context is not None:
             self.async_set_context(context)
         self.async_write_ha_state()
+
+    def _active_preset_id(self):
+        if not self._presets:
+            return None
+        items = self._presets.items()
+        items.sort(key=lambda p: p["id"] != self._selected_preset_id)
+        for preset in items:
+            if preset["effect"] != self.effect:
+                continue
+            if "brightness" in preset and preset["brightness"] != self.brightness:
+                continue
+            if preset["effect"] == "Solid" and tuple(preset["hs_color"]) != tuple(self.hs_color):
+                continue
+            return preset["id"]
+        return None
+
+    def _preset_settings(self, include_brightness):
+        if self.is_on is None or (self._journal.latest and self._journal.latest["result"] == "pending"):
+            raise ServiceValidationError("Wait for a successful light command before saving settings")
+        settings = {"effect": self.effect}
+        if self.effect == "Solid":
+            settings["hs_color"] = list(self.hs_color)
+        if include_brightness:
+            settings["brightness"] = self.brightness
+        return settings
+
+    async def _change_preset(self, operation, **kwargs):
+        context = getattr(self, "_context", None)
+        await self._presets.mutate(operation, **kwargs)
+        self._publish(context)
+
+    async def async_save_preset(self, name, include_brightness=True):
+        await self._change_preset("save", name=name, settings=self._preset_settings(include_brightness))
+
+    async def async_rename_preset(self, preset_id, name):
+        await self._change_preset("rename", preset_id=preset_id, name=name)
+
+    async def async_replace_preset(self, preset_id, include_brightness=True):
+        await self._change_preset("replace", preset_id=preset_id,
+                                  settings=self._preset_settings(include_brightness))
+
+    async def async_delete_preset(self, preset_id):
+        await self._change_preset("delete", preset_id=preset_id)
+
+    async def async_apply_preset(self, preset_id):
+        preset = self._presets.get(preset_id)
+        settings = {k: v for k, v in preset.items() if k in ("effect", "hs_color", "brightness")}
+        await self.async_turn_on(**settings, _preset_id=preset_id)
 
     def _remember(self):
         self._remembered = {
@@ -73,6 +125,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         await super().async_added_to_hass()
         unconfirmed = False
         if (last := await self.async_get_last_state()) is not None:
+            self._selected_preset_id = last.attributes.get("active_preset_id")
             self._journal.restore(last.attributes)
             self._last_command_error = last.attributes.get("last_command_error")
             saved = last.attributes.get("remembered_state") or {
@@ -123,10 +176,13 @@ class HelloFairyLight(LightEntity, RestoreEntity):
             commands = (protocol.power(True), protocol.static_color(
                 round(hs[0]), round(hs[1] * 10), round(level * 1000 / 255)))
         completed, context = await self._execute(
-            "turn_on", {"brightness": level, "hs_color": list(hs), "effect": effect},
+            "turn_on", {"brightness": level, "hs_color": list(hs), "effect": effect,
+                        **({"preset_id": kwargs["_preset_id"]} if "_preset_id" in kwargs else {})},
             lambda: self._controller.send(commands),
         )
         if completed:
+            if "_preset_id" in kwargs:
+                self._selected_preset_id = kwargs["_preset_id"]
             self._last_command_error = None
             self._needs_full_upload = False
             self._attr_is_on = True

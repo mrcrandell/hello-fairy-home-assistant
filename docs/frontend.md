@@ -22,7 +22,7 @@ for UI work without a Home Assistant installation.
 npm run check                 # lint, formatting, tests, typecheck and production build
 npm run test:watch
 npm run format
-npm run pack:integration      # creates dist/hello-fairy-0.2.1.zip
+npm run pack:integration      # creates dist/hello-fairy-0.3.0.zip
 ```
 
 The built browser module and third-party notices are committed in
@@ -37,6 +37,7 @@ archive as a workflow artifact. Artifacts are not published releases.
 | --- | --- |
 | `frontend/src/ha/hello-fairy-card.ts` | HA configuration, relevant entity updates, action calls, command errors |
 | `frontend/src/components/hello-fairy-controls.ts` | Reusable Lit control panel; receives a model and emits intentions |
+| `frontend/src/components/saved-presets.ts` | Shared preset list and dialogs; receives data and an action callback |
 | `frontend/src/components/color-swatches.ts` | Accessible color/pattern buttons with no visible duplicate names |
 | `frontend/src/domain/` | Pure color conversion, preset definitions and light-state normalization |
 | `frontend/src/types.ts` | Narrow typed interfaces rather than importing HA frontend internals |
@@ -66,7 +67,7 @@ Install/update the integration files, then restart HA once to register the stati
 asset route. In dashboard Resources, add a **JavaScript module**:
 
 ```text
-/hello_fairy_static/hello-fairy-card.js?v=0.2.1
+/hello_fairy_static/hello-fairy-card.js?v=0.3.0
 ```
 
 Add a manual dashboard card using `examples/dashboard-card.yaml`, substituting the
@@ -97,7 +98,7 @@ leave an already-open client running its previous module until refreshed.
 - Brightness is sent once when the slider is released and contains no color or
   effect, so it preserves an active pattern.
 - The custom picker converts RGB into hue, saturation **and brightness**. Picking
-  black sends off. Arbitrary picker colors are not saved yet.
+  black sends off. Use Save current to store the resulting color.
 - The selected swatch and its name follow HA state, including changes made in
   Apple Home. Colors that do not match a preset show “Custom color”.
 - Amber is a solid-color preset, not a calibrated warm-white mode. On-screen
@@ -113,6 +114,7 @@ leave an already-open client running its previous module until refreshed.
 - The controller still has no physical-state readback. Successful service calls
   and selected swatches do not prove the physical output.
 
-Saved/editable patterns come next; saved colors and editable swatches follow.
-Persistent user data will belong in the integration, shared across clients,
-rather than in card-local browser storage.
+The Saved presets section supports named colors and the existing Christmas pattern.
+Data belongs to the integration and is shared across clients; it is never stored
+only in the browser. See [saved presets](saved-presets.md) for actions and behavior.
+Arbitrary bulb-pattern editing and editable common swatches remain future work.

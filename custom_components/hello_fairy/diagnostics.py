@@ -10,6 +10,8 @@ async def async_get_config_entry_diagnostics(hass, entry):
         if (state := hass.states.get(entity.entity_id)) is None:
             continue
         attributes = deepcopy(dict(state.attributes))
+        for preset in attributes.get("saved_presets", []):
+            preset["name"] = "**REDACTED**"
         for record in [attributes.get("last_command"), *attributes.get("recent_commands", [])]:
             if isinstance(record, dict):
                 record["context"] = "**REDACTED**"

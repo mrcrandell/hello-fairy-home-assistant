@@ -32,6 +32,17 @@ export interface ColorPreset {
   effect?: string;
   color?: string;
 }
+export interface SavedPreset {
+  id: string;
+  name: string;
+  effect: 'Solid' | 'Christmas Red & White';
+  hs_color?: HsColor;
+  brightness?: number;
+}
+export interface PresetAction {
+  service: 'save_preset' | 'rename_preset' | 'replace_preset' | 'apply_preset' | 'delete_preset';
+  data: { name?: string; preset_id?: string; include_brightness?: boolean };
+}
 export interface LightModel {
   lastCommand?: { action: string; result: string; startedAt: string; finishedAt: string | null };
   exists: boolean;

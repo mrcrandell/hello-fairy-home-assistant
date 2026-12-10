@@ -10,6 +10,13 @@
 
 Saved pattern schema v1 starts with named static patterns containing exactly 50 palette codes. Red is 0, white is 255, and erased is 254. The protocol model is intentionally narrower than the future editor model. Arbitrary RGB/HS palettes and animation frame semantics need more evidence before being exposed as general capabilities.
 
+Version 0.3.0's [saved preset library](saved-presets.md) stores named Solid colors
+or references to the existing built-in Christmas pattern, with optional brightness.
+It does not yet expose the arbitrary 50-bulb editor schema. Storage is per config
+entry; normal HA entity actions enforce permissions and publish shared attributes.
+Atomic writes complete before publishing library changes. A small Store subclass
+surfaces errors HA normally only logs; real HA tests guard this protected hook.
+
 ## Delivery order
 
 1. Packet-tested protocol and prototype HA adapter (this foundation).

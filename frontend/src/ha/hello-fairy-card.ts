@@ -1,9 +1,11 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import type { CardConfig, HomeAssistant, LightAction } from '../types';
+import type { CardConfig, HomeAssistant, LightAction, PresetAction } from '../types';
 import { lightModel } from '../domain/light-state';
+import { savedPresets } from '../domain/saved-presets';
 import '../components/hello-fairy-controls';
+import '../components/saved-presets';
 
-export const CARD_VERSION = '0.2.1';
+export const CARD_VERSION = '0.3.0';
 
 /** HA-specific wrapper. Device communication remains in the Python integration. */
 export class HelloFairyCard extends LitElement {
@@ -83,6 +85,9 @@ export class HelloFairyCard extends LitElement {
     if (!this.hass || !this._config) return nothing;
     const entity = this.hass.states[this._config.entity],
       model = lightModel(entity);
+    const presets = savedPresets(entity?.attributes.saved_presets);
+    const active = presets.find((p) => p.id === entity?.attributes.active_preset_id);
+    if (active) model.name = active.name;
     const theme = this._config.theme_entity
       ? this.hass.states[this._config.theme_entity]?.state
       : undefined;
@@ -120,8 +125,21 @@ export class HelloFairyCard extends LitElement {
               composed: true,
             }),
           )}
-      ></hf-light-controls
-    ></ha-card>`;
+        >${
+          Array.isArray(entity?.attributes.saved_presets)
+            ? html`<hf-saved-presets
+                slot="saved-presets"
+                .entityKey=${this._config.entity}
+                .presets=${presets}
+                .activeId=${model.error || model.state === 'unknown' ? null : active?.id}
+                .blocked=${model.blocked}
+                .canSave=${!model.blocked && model.state !== 'unknown' && !model.error && !this._pending && model.lastCommand?.result !== 'pending'}
+                .execute=${(action: PresetAction) => this.hass!.callService('hello_fairy', action.service, { entity_id: this._config!.entity, ...action.data }).then(() => undefined)}
+              ></hf-saved-presets>`
+            : nothing
+        }</hf-light-controls
+      ></ha-card
+    >`;
   }
 
   private async _send(action: LightAction) {

@@ -9,7 +9,8 @@ version = json.loads((source / "manifest.json").read_text())["version"]
 destination = root / "dist" / f"hello-fairy-{version}.zip"
 destination.parent.mkdir(exist_ok=True)
 with ZipFile(destination, "w", ZIP_DEFLATED) as archive:
-    files = sorted(source.glob("*.py")) + [source / "manifest.json"]
+    files = sorted(source.glob("*.py")) + sorted(source.glob("*.json"))
+    files += sorted(source.glob("*.yaml"))
     files += sorted((source / "frontend").glob("*.js"))
     files += sorted((source / "frontend").glob("*.txt"))
     if not all((source / "frontend" / name).exists() for name in

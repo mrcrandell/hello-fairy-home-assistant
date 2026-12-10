@@ -1,0 +1,80 @@
+save_preset:
+  name: Save preset
+  description: Save the light's last successful color or pattern without changing its output.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    name:
+      name: Name
+      required: true
+      selector:
+        text:
+    include_brightness:
+      name: Include brightness
+      default: true
+      selector:
+        boolean:
+rename_preset:
+  name: Rename preset
+  description: Change a preset name while keeping its stable ID and light settings.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    preset_id:
+      name: Preset ID
+      required: true
+      selector:
+        text:
+    name:
+      name: New name
+      required: true
+      selector:
+        text:
+replace_preset:
+  name: Replace preset settings
+  description: Replace a preset with the current successful settings, retaining its name and ID.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    preset_id:
+      name: Preset ID
+      required: true
+      selector:
+        text:
+    include_brightness:
+      name: Include brightness
+      default: true
+      selector:
+        boolean:
+apply_preset:
+  name: Apply preset
+  description: Turn on the light with a saved color or supported pattern. Omitted brightness stays unchanged.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    preset_id:
+      name: Preset ID
+      required: true
+      selector:
+        text:
+delete_preset:
+  name: Delete preset
+  description: Delete a saved preset without changing the light. Actions referencing its ID will fail clearly.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    preset_id:
+      name: Preset ID
+      required: true
+      selector:
+        text:

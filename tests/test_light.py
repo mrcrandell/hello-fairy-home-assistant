@@ -36,6 +36,7 @@ light_api.ColorMode = SimpleNamespace(HS='hs', BRIGHTNESS='brightness')
 sys.modules['homeassistant.helpers.restore_state'].RestoreEntity = Restore
 class HAError(Exception): pass
 sys.modules['homeassistant.exceptions'].HomeAssistantError = HAError
+sys.modules['homeassistant.exceptions'].ServiceValidationError = HAError
 Light = importlib.import_module(f'{pkg.__name__}.light').HelloFairyLight
 EFFECT = importlib.import_module(f'{pkg.__name__}.const').EFFECT_CHRISTMAS
 

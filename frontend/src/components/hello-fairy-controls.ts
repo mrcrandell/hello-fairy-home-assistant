@@ -124,6 +124,7 @@ export class HelloFairyControls extends LitElement {
           ?disabled=${m.blocked}
           @change=${(event: Event) => this._intent(customColorAction((event.target as HTMLInputElement).value))}
       /></label>
+      <slot name="saved-presets"></slot>
       <div class="footer" ?hidden=${!this.footer}>
         ${icon(mdiClockOutline)}<span>${this.footer}</span>
       </div>
