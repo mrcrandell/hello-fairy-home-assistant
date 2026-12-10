@@ -1,0 +1,68 @@
+import type { HassEntity, HsColor, LightModel } from '../types';
+import { COLOR_PRESETS } from './presets';
+import { hsToHex, matchesHs } from './colors';
+
+function isHs(value: unknown): value is HsColor {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((v) => typeof v === 'number' && Number.isFinite(v)) &&
+    value[0] >= 0 &&
+    value[0] <= 360 &&
+    value[1] >= 0 &&
+    value[1] <= 100
+  );
+}
+
+/** Normalize off-state attributes and assumed state at the HA boundary. */
+export function lightModel(entity?: HassEntity): LightModel {
+  if (!entity)
+    return {
+      exists: false,
+      blocked: true,
+      state: 'missing',
+      isOn: false,
+      name: 'Entity not found',
+      level: 100,
+      effect: 'Solid',
+      hs: [0, 0],
+      hex: '#ffffff',
+      preset: null,
+      error: null,
+      supportsPattern: false,
+    };
+  const attrs = entity.attributes;
+  const saved =
+    attrs.remembered_state && typeof attrs.remembered_state === 'object'
+      ? (attrs.remembered_state as Record<string, unknown>)
+      : {};
+  const isOn = entity.state === 'on';
+  const rawEffect = (isOn ? attrs.effect : saved.effect) ?? saved.effect;
+  const effect = typeof rawEffect === 'string' && rawEffect ? rawEffect : 'Solid';
+  const rawHs = (isOn ? attrs.hs_color : saved.hs_color) ?? saved.hs_color;
+  const hs: HsColor = isHs(rawHs) ? rawHs : [0, 0];
+  const rawLevel = (isOn ? attrs.brightness : saved.brightness) ?? saved.brightness;
+  const raw =
+    typeof rawLevel === 'number' && Number.isFinite(rawLevel)
+      ? Math.max(0, Math.min(255, rawLevel))
+      : 255;
+  const preset =
+    effect !== 'Solid'
+      ? COLOR_PRESETS.find((p) => p.effect === effect)
+      : COLOR_PRESETS.find((p) => p.hs && matchesHs(p.hs, hs));
+  return {
+    exists: true,
+    blocked: entity.state === 'unavailable',
+    state: entity.state,
+    isOn,
+    effect,
+    hs,
+    level: Math.max(1, Math.round((raw / 255) * 100)),
+    preset: preset?.id || null,
+    name: preset?.name || (effect !== 'Solid' ? effect : 'Custom color'),
+    hex: hsToHex(hs, (raw / 255) * 100),
+    error: typeof attrs.last_command_error === 'string' ? attrs.last_command_error || null : null,
+    supportsPattern:
+      Array.isArray(attrs.effect_list) && attrs.effect_list.includes('Christmas Red & White'),
+  };
+}

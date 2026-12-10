@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hello Fairy — local playground</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --primary-text-color: light-dark(#212121, #eee);
+        --secondary-text-color: light-dark(#656565, #bbb);
+        --primary-color: #03a9f4;
+        --divider-color: light-dark(#ddd, #444);
+        --card-background-color: light-dark(#fff, #252525);
+        --secondary-background-color: light-dark(#f0f1f3, #333);
+        --error-color: light-dark(#ac222a, #ffaab0);
+      }
+      body {
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        background: light-dark(#f4f5f7, #151515);
+        color: var(--primary-text-color);
+        margin: 0;
+        padding: 24px;
+      }
+      main {
+        max-width: 470px;
+        margin: auto;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 500;
+        margin: 0;
+      }
+      p {
+        color: var(--secondary-text-color);
+        margin: 4px 0 20px;
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 18px 0;
+      }
+      select,
+      button,
+      input {
+        font: inherit;
+      }
+      ha-card {
+        display: block;
+        border: 1px solid var(--divider-color);
+        border-radius: 14px;
+        background: var(--card-background-color);
+      }
+      pre {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        color: var(--secondary-text-color);
+      }
+      @media (max-width: 380px) {
+        body {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Hello Fairy</h1>
+      <p>Local playground · no devices connected</p>
+      <div class="tools">
+        <label
+          >State
+          <select id="scenario">
+            <option value="on">On</option>
+            <option value="off">Off</option>
+            <option value="unknown">Unknown</option>
+            <option value="unavailable">Unavailable</option>
+            <option value="missing">Missing</option>
+          </select></label
+        >
+        <label><input id="fail-next" type="checkbox" /> Fail next command</label>
+        <button id="external" type="button">External change to blue</button>
+      </div>
+      <hello-fairy-card></hello-fairy-card>
+      <pre id="last-action" aria-live="polite">No commands sent</pre>
+    </main>
+    <script type="module" src="/playground.ts"></script>
+  </body>
+</html>

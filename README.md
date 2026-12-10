@@ -12,6 +12,8 @@ Experimental, local Bluetooth control for Hello Fairy / SSLight light strings.
 - Brightness-only changes preserve the Christmas pattern.
 - Serialized Bluetooth transactions; newer requests supersede pending work, including off interrupting uploads.
 - Golden packet fixtures and simulated transport tests.
+- Optional Lit/TypeScript dashboard card with common color swatches, pattern
+  selection, brightness, custom colors, and command error feedback.
 
 No cloud account or vendor app is required by this implementation. Connection setup is manual until discovery fingerprints and model compatibility are established.
 
@@ -22,6 +24,10 @@ The Python integration owns device communication and requested state. Conductor 
 `custom_components/hello_fairy/protocol.py` and `controller.py` have no Home Assistant dependencies. They are bundled in the integration for development so installation doesn't depend on an unpublished Python package. They can be extracted into a separately versioned library later.
 
 ## Development
+
+For dashboard card development, installation, and a local device-free playground,
+see [the frontend guide](docs/frontend.md). The source uses Lit, TypeScript, SCSS,
+and Vite; runtime assets are bundled with the integration.
 
 Python 3.12 or later:
 

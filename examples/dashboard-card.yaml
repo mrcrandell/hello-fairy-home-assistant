@@ -1,0 +1,7 @@
+type: custom:hello-fairy-card
+entity: light.hello_fairy
+name: Hello Fairy
+# Optional household context; the card does not create or modify schedules.
+# theme_entity: input_select.house_theme
+# schedule_entity: automation.my_light_schedule
+# schedule_label: "Off at 11:00 PM"
