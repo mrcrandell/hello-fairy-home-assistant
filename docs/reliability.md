@@ -69,7 +69,8 @@ adapter/model combination. Version 0.2.1 is prepared locally; live verification
 on the household HA server is a separate, explicitly approved step.
 
 For deployment, back up the installed component, copy the rebuilt runtime, check
-HA configuration, and reload the integration. Refresh the card resource URL to
+HA configuration, and restart Core to load the changed Python modules (an entry
+reload alone does not reload imported source). Refresh the card resource URL to
 `/hello_fairy_static/hello-fairy-card.js?v=0.2.1` and reload open clients. Existing
 entity IDs and schedules do not need to change.
 
