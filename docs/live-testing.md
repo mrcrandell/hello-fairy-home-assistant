@@ -175,3 +175,42 @@ contains Christmas Red & White (100%) and Bright white (keeps brightness).
 
 These checks verify commands and HA state, without independent bulb observation.
 No schedules, entity IDs, Apple Home pairing, or ESPHome firmware were changed.
+
+## Animated scene controls deployment — 2026-12-11
+
+Version `0.4.0`, runtime revision `0ad9d1d`, was backed up and deployed through
+Studio Code Server to Core 2026.12.1. All 19 fast Python tests passed on the host,
+and the HA configuration check passed before Core restarted. All 18 deployed
+runtime files matched the pushed source. The existing module resource was updated
+to `v=0.4.0`; the household configuration repository remained clean.
+
+Live checks passed:
+
+- Chrome rendered Colors / Scenes / Saved, all five scene pages, original animated
+  previews, and the disabled final-page Next button. Browsing pages did not change
+  the selected effect.
+- Scenes 01, 23, and 58 completed their Bluetooth transactions and reported their
+  expected effect IDs. Scene 01 powered on from off.
+- Speed 55%, pause, brightness while paused, and resume reached the entity.
+- The UI saved a Rainbow flow preset (Scene 23, speed 55%, keeping brightness),
+  rendered its thumbnail, and applied it successfully from off. The two existing
+  presets retained their IDs and settings.
+- Integration reload preserved Scene 23, brightness, speed, paused state, the
+  complete preset library, and the last command without issuing a startup write.
+- The first speed adjustment after reload reconstructed the scene and retained
+  pause. Explicit resume and a subsequent solid-white selection completed.
+- Original remembered settings were restored exactly: off, Christmas Red & White,
+  brightness 255/255, solid HS `[325.9, 62.4]`. The 11 PM automation remained enabled.
+
+During the initial checks, Chrome and API connections became intermittent. One
+resume request took about 124 seconds, then completed without a recorded command
+error. The cause was not established; the user reported normal access from their
+phone. After recovery, sequential pause/speed/solid/off calls completed in roughly
+0.5–0.9 seconds and the full Christmas upload in 6.5 seconds. A final filtered Core
+log check found no Hello Fairy or blocking-call entries; Core then reported about
+1% CPU and 780 MB memory usage. No outage was deliberately induced.
+
+These checks validate UI wiring, accepted writes, and HA state, not independently
+observed physical animations. The preview models remain approximate. No entity IDs,
+schedules, Apple Home pairing, or ESPHome firmware were changed. Private rollback
+files and local check evidence were retained outside this public repository.
