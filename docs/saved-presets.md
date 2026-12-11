@@ -73,3 +73,5 @@ Applying uses the existing serialized command path, including reconnects,
 timeouts, off cancellation, and command-source diagnostics. Successful writes
 still do not prove physical output: the controller has no established state
 readback. The selected name and preview represent HA's remembered settings.
+
+Version 0.5.0 adds embedded DIY patterns, editor actions and conflict detection. See [DIY patterns](diy-patterns.md).

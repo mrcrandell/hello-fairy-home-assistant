@@ -1,5 +1,12 @@
 /** The narrow HA interface this card uses; no dependency on HA frontend internals. */
 export type HsColor = readonly [number, number];
+export interface DiyPattern {
+  version: 1;
+  pixels: number[];
+  palette?: number[];
+  motion: import('./domain/patterns').PatternMotion;
+  speed: number;
+}
 export interface HassEntity {
   state: string;
   attributes: Record<string, unknown>;
@@ -18,7 +25,7 @@ export interface CardConfig {
 }
 export interface LightAction {
   domain?: 'light' | 'hello_fairy';
-  service: 'turn_on' | 'turn_off' | 'set_scene_speed' | 'pause_scene';
+  service: 'turn_on' | 'turn_off' | 'set_scene_speed' | 'set_pattern_speed' | 'pause_scene';
   data: {
     hs_color?: HsColor;
     brightness?: number;
@@ -42,12 +49,27 @@ export interface SavedPreset {
   scene_speed?: number;
   hs_color?: HsColor;
   brightness?: number;
+  pattern?: DiyPattern;
 }
 export interface PresetAction {
-  service: 'save_preset' | 'rename_preset' | 'replace_preset' | 'apply_preset' | 'delete_preset';
-  data: { name?: string; preset_id?: string; include_brightness?: boolean };
+  service:
+    | 'save_preset'
+    | 'rename_preset'
+    | 'replace_preset'
+    | 'apply_preset'
+    | 'delete_preset'
+    | 'save_pattern';
+  data: {
+    name?: string;
+    preset_id?: string;
+    include_brightness?: boolean;
+    pattern?: DiyPattern;
+    expected_pattern?: DiyPattern;
+    brightness?: number;
+  };
 }
 export interface LightModel {
+  pattern?: DiyPattern;
   lastCommand?: { action: string; result: string; startedAt: string; finishedAt: string | null };
   exists: boolean;
   blocked: boolean;

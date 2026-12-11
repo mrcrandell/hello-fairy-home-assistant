@@ -8,6 +8,7 @@ Experimental, local Bluetooth control for Hello Fairy / SSLight light strings.
 
 - Independent command encoders for power, static HS color, numbered effects, brightness and individual bulbs.
 - One experimental HA light with Solid, Christmas Red & White, and 58 numbered app scenes.
+- Shared DIY editor with per-bulb painting, multiple palette colors, undo/redo, create/edit/duplicate, local motion previews and saved patterns. See [DIY patterns](docs/diy-patterns.md).
 - Scene speed, pause/resume, animated thumbnails and named scene presets. See [app scene controls](docs/app-scenes.md).
 - Last successful power, brightness, color and pattern are persisted independently of HA’s off-state attributes. Startup restores assumed state without sending hardware commands.
 - Brightness-only changes preserve the Christmas pattern.
@@ -23,7 +24,7 @@ No cloud account or vendor app is required by this implementation. Connection se
 
 ## Architecture
 
-The Python integration owns device communication and requested state. Conductor (a separate Vue/TypeScript project) consumes normal HA entities and actions. A future standalone TypeScript editor will create saved patterns through the integration.
+The Python integration owns device communication and requested state. Conductor (a separate Vue/TypeScript project) consumes normal HA entities and actions. A reusable Lit/TypeScript editor creates saved DIY patterns through the integration; its draft and preview logic has no direct Bluetooth access.
 
 `custom_components/hello_fairy/protocol.py` and `controller.py` have no Home Assistant dependencies. They are bundled in the integration for development so installation doesn't depend on an unpublished Python package. They can be extracted into a separately versioned library later.
 
@@ -52,7 +53,7 @@ Before a live test, disable existing commands/automations targeting that control
 - Restored state is still assumed. The first pattern command after startup or a failed write resends the complete pattern.
 - Transport uses characteristic handle `0x0009`, observed on one controller. Other firmware may differ.
 - Only a 50-bulb model is accepted by the built-in pattern encoder.
-- Initial hardware command/state smoke tests passed for one model. Real HA integration tests cover services, nightly scheduling, restoration, cancellation, competing requests and diagnostics with Bluetooth mocked. Automatic discovery, arbitrary bulb-pattern editing, and an animation editor are not implemented yet. A runtime ZIP build is available.
+- Initial hardware command/state smoke tests passed for one model. Real HA integration tests cover services, nightly scheduling, restoration, cancellation, competing requests and diagnostics with Bluetooth mocked. Automatic discovery and multi-frame animation editing are not implemented yet. Single-arrangement DIY editing and the captured motion modes are available, pending their dedicated physical validation. A runtime ZIP build is available.
 - No continuous availability probe. Failed commands mark the power state unknown, expose `last_command_error`, and preserve the last successful settings for an explicit retry. Transactions are limited to 40 seconds, individual writes to 10 seconds, and unload cancels active transactions.
 - No automatic retry of partial uploads: errors propagate and the next explicit pattern request resends the complete pattern.
 

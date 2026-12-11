@@ -29,7 +29,7 @@ async def test_scene_selection_matches_capture_and_starts_from_off(hass, install
     state = hass.states.get(entity)
     assert state.state == "on" and state.attributes["scene_id"] == scene
     assert state.attributes["scene_speed"] == 54
-    assert len(state.attributes["effect_list"]) == 60
+    assert len(state.attributes["effect_list"]) == 61
 
 
 async def test_scene_adjustments_preserve_pause_and_do_not_reselect(hass, installed):

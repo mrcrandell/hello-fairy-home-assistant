@@ -1,12 +1,14 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import type { CardConfig, HomeAssistant, LightAction, PresetAction } from '../types';
+import type { CardConfig, HomeAssistant, LightAction, PresetAction, SavedPreset } from '../types';
 import { lightModel } from '../domain/light-state';
 import { savedPresets } from '../domain/saved-presets';
 import type { ControlTab } from '../components/hello-fairy-controls';
 import '../components/hello-fairy-controls';
 import '../components/saved-presets';
+import '../components/pattern-editor';
+import { isPattern } from '../domain/patterns';
 
-export const CARD_VERSION = '0.4.0';
+export const CARD_VERSION = '0.5.0';
 
 /** HA-specific wrapper. Device communication remains in the Python integration. */
 export class HelloFairyCard extends LitElement {
@@ -17,6 +19,8 @@ export class HelloFairyCard extends LitElement {
     _clientError: { state: true },
     _failedAction: { state: true },
     _tab: { state: true },
+    _editingPattern: { state: true },
+    _duplicate: { state: true },
   };
   declare hass?: HomeAssistant;
   declare private _config?: CardConfig;
@@ -25,6 +29,8 @@ export class HelloFairyCard extends LitElement {
   declare private _failedAction: LightAction | null;
   private _sequence = 0;
   declare private _tab?: ControlTab;
+  declare private _editingPattern: SavedPreset | null | undefined;
+  declare private _duplicate: boolean;
   static styles = css`
     :host {
       display: block;
@@ -47,6 +53,8 @@ export class HelloFairyCard extends LitElement {
       this._clientError = null;
       this._failedAction = null;
       this._tab = 'colors';
+      this._editingPattern = undefined;
+      this._duplicate = false;
     }
     this._config = { ...config };
   }
@@ -92,6 +100,40 @@ export class HelloFairyCard extends LitElement {
     const presets = savedPresets(entity?.attributes.saved_presets);
     const active = presets.find((p) => p.id === entity?.attributes.active_preset_id);
     if (active) model.name = active.name;
+    const target = this._config.entity;
+    const execute = (action: PresetAction) =>
+      this.hass!.callService('hello_fairy', action.service, {
+        entity_id: target,
+        ...action.data,
+      }).then(() => undefined);
+    const capability = entity?.attributes.diy_capabilities as
+      { version?: unknown; motions?: unknown } | undefined;
+    const supportsDiy = capability?.version === 1;
+    const motions = Array.isArray(capability?.motions)
+      ? capability.motions.filter((m): m is string => typeof m === 'string')
+      : ['still'];
+    if (this._editingPattern !== undefined) {
+      return html`<ha-card
+        ><hf-pattern-editor
+          .entityKey=${target}
+          .preset=${this._editingPattern}
+          .presets=${presets}
+          .blocked=${model.blocked || !supportsDiy}
+          .motions=${motions}
+          .brightness=${Number(entity?.attributes.brightness || (entity?.attributes.remembered_state as Record<string, unknown>)?.brightness || 255)}
+          .execute=${execute}
+          .duplicate=${this._duplicate}
+          @editor-close=${() => {
+            this._editingPattern = undefined;
+            this._tab = 'saved';
+          }}
+          @editor-saved=${() => {
+            this._editingPattern = undefined;
+            this._tab = 'saved';
+          }}
+        ></hf-pattern-editor
+      ></ha-card>`;
+    }
     const theme = this._config.theme_entity
       ? this.hass.states[this._config.theme_entity]?.state
       : undefined;
@@ -152,7 +194,24 @@ export class HelloFairyCard extends LitElement {
                 .activeId=${model.error || model.state === 'unknown' ? null : active?.id}
                 .blocked=${model.blocked}
                 .canSave=${canSave}
-                .execute=${(action: PresetAction) => this.hass!.callService('hello_fairy', action.service, { entity_id: this._config!.entity, ...action.data }).then(() => undefined)}
+                .supportsDiy=${supportsDiy}
+                .execute=${execute}
+                @create-pattern=${() => {
+                  this._editingPattern = null;
+                  this._duplicate = false;
+                }}
+                @edit-pattern=${(e: CustomEvent<SavedPreset>) => {
+                  if (isPattern(e.detail.pattern)) {
+                    this._editingPattern = e.detail;
+                    this._duplicate = false;
+                  }
+                }}
+                @duplicate-pattern=${(e: CustomEvent<SavedPreset>) => {
+                  if (isPattern(e.detail.pattern)) {
+                    this._editingPattern = e.detail;
+                    this._duplicate = true;
+                  }
+                }}
               ></hf-saved-presets>`
             : nothing
         }</hf-light-controls

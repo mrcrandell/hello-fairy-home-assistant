@@ -49,8 +49,8 @@ def pixel(index: int, color: int) -> bytes:
             + bytes((bounded(color, 0, 255), 0xBB)))
 
 
-def diy_context(editing: bool, percent: int = 100, speed: int = 100) -> bytes:
-    return bytes((0xAA, 0xD0, 4, 0, bounded(percent, 0, 100),
+def diy_context(editing: bool, percent: int = 100, speed: int = 100, mode: int = 0) -> bytes:
+    return bytes((0xAA, 0xD0, 4, bounded(mode, 0, 6), bounded(percent, 0, 100),
                   bounded(speed, 0, 100), 0 if editing else 1, 0xBB))
 
 

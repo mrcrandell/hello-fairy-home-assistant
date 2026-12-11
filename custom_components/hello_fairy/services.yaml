@@ -107,3 +107,54 @@ pause_scene:
       required: true
       selector:
         boolean:
+save_pattern:
+  name: Save DIY pattern
+  description: Create or edit a named 50-bulb DIY pattern without changing the lights. Apply it separately with apply_preset.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    name:
+      name: Name
+      required: true
+      selector:
+        text:
+    pattern:
+      name: Pattern
+      description: Version 1 data containing 50 palette codes, motion, speed and optional palette. Frame sequences are not supported.
+      required: true
+      selector:
+        object:
+    preset_id:
+      name: Existing preset ID
+      selector:
+        text:
+    expected_pattern:
+      name: Original pattern
+      description: Required when editing, to detect edits made by another client.
+      selector:
+        object:
+    brightness:
+      name: Optional brightness
+      selector:
+        number:
+          min: 1
+          max: 255
+          step: 1
+set_pattern_speed:
+  name: Set DIY pattern speed
+  description: Change the selected pattern speed. Zero explicitly selects static playback while remembering its motion. Powers on the remembered pattern if off.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    speed:
+      name: Speed
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1

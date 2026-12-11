@@ -1,5 +1,6 @@
 """One pattern-aware light; state reflects requested commands, not hardware readback."""
 import asyncio
+from copy import deepcopy
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS, ATTR_EFFECT, ATTR_HS_COLOR, ColorMode, LightEntity, LightEntityFeature,
@@ -8,6 +9,8 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import protocol
+from . import patterns
+from .patterns import EFFECT_DIY
 from .commands import CommandJournal
 from .const import DOMAIN, EFFECT_CHRISTMAS, SCENE_EFFECTS, DEFAULT_SCENE_SPEED, scene_number
 
@@ -23,7 +26,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     _attr_assumed_state = True
     _attr_supported_color_modes = {ColorMode.HS}
     _attr_supported_features = LightEntityFeature.EFFECT
-    _attr_effect_list = ["Solid", EFFECT_CHRISTMAS, *SCENE_EFFECTS]
+    _attr_effect_list = ["Solid", EFFECT_CHRISTMAS, *SCENE_EFFECTS, EFFECT_DIY]
     _attr_is_on = False
     _attr_brightness = 255
     _attr_hs_color = (0, 0)
@@ -40,6 +43,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         self._needs_full_upload = True
         self._scene_speed = DEFAULT_SCENE_SPEED
         self._scene_paused = False
+        self._pattern = None
         self._remember()
         self._attr_unique_id = f"{entry.unique_id}_light"
         self._attr_device_info = {
@@ -51,9 +55,11 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     def extra_state_attributes(self):
         # HA omits normal effect/color/brightness attributes while off.
         return {"remembered_state": self._remembered,
+                "diy_capabilities": {"version": 1, "bulb_count": 50, "motions": list(patterns.MOTIONS)},
+                "diy_pattern": deepcopy(self._pattern) if self.effect == EFFECT_DIY else None,
                 "scene_id": scene_number(self.effect),
                 "scene_speed": self._scene_speed if scene_number(self.effect) else None,
-                "scene_paused": self._scene_paused if scene_number(self.effect) else False,
+                "scene_paused": self._scene_paused if scene_number(self.effect) or self.effect == EFFECT_DIY else False,
                 "saved_presets": self._presets.items() if self._presets else [],
                 "active_preset_id": self._active_preset_id(),
                 "last_command_error": self._last_command_error,
@@ -78,6 +84,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
                 continue
             if scene_number(preset["effect"]) and preset["scene_speed"] != self._scene_speed:
                 continue
+            if preset["effect"] == EFFECT_DIY and preset["pattern"] != self._pattern:
+                continue
             if preset["effect"] == "Solid" and tuple(preset["hs_color"]) != tuple(self.hs_color):
                 continue
             return preset["id"]
@@ -91,6 +99,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
             settings["hs_color"] = list(self.hs_color)
         elif scene_number(self.effect):
             settings["scene_speed"] = self._scene_speed
+        elif self.effect == EFFECT_DIY:
+            settings["pattern"] = deepcopy(self._pattern)
         if include_brightness:
             settings["brightness"] = self.brightness
         return settings
@@ -113,11 +123,27 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     async def async_delete_preset(self, preset_id):
         await self._change_preset("delete", preset_id=preset_id)
 
+    async def async_save_pattern(self, name, pattern, preset_id=None, expected_pattern=None, brightness=None):
+        settings = {"effect": EFFECT_DIY, "pattern": pattern}
+        if brightness is not None:
+            settings["brightness"] = brightness
+        await self._change_preset("save" if preset_id is None else "edit_pattern",
+                                  preset_id=preset_id, name=name, settings=settings,
+                                  expected_pattern=expected_pattern)
+
+    async def async_set_pattern_speed(self, speed):
+        if self.effect != EFFECT_DIY or self._pattern is None:
+            raise ServiceValidationError("Select a DIY pattern before changing its speed")
+        pattern = {**self._pattern, "speed": speed}
+        await self.async_turn_on(_pattern=pattern)
+
     async def async_apply_preset(self, preset_id):
         preset = self._presets.get(preset_id)
         settings = {k: v for k, v in preset.items() if k in ("effect", "hs_color", "brightness")}
         if "scene_speed" in preset:
             settings["_scene_speed"] = preset["scene_speed"]
+        if "pattern" in preset:
+            settings["_pattern"] = preset["pattern"]
         await self.async_turn_on(**settings, _preset_id=preset_id)
 
     async def async_set_scene_speed(self, speed):
@@ -127,8 +153,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         await self.async_turn_on(_scene_speed=speed)
 
     async def async_pause_scene(self, paused):
-        if not scene_number(self.effect) or not self.is_on:
-            raise ServiceValidationError("An app scene must be on before pausing or resuming")
+        if (not scene_number(self.effect) and self.effect != EFFECT_DIY) or not self.is_on:
+            raise ServiceValidationError("A scene or DIY pattern must be on before pausing or resuming")
         if self._journal.latest and self._journal.latest["result"] == "pending":
             raise ServiceValidationError("Wait for the pending command before pausing or resuming")
         commands = (protocol.playback(paused),)
@@ -149,6 +175,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         }
         if scene_number(self.effect):
             self._remembered.update(scene_speed=self._scene_speed, scene_paused=self._scene_paused)
+        elif self.effect == EFFECT_DIY:
+            self._remembered.update(pattern=deepcopy(self._pattern), scene_paused=self._scene_paused)
 
     def _command_failed(self, err):
         self._last_command_error = str(err) or type(err).__name__
@@ -177,10 +205,16 @@ class HelloFairyLight(LightEntity, RestoreEntity):
                 self._attr_brightness = level
                 self._attr_hs_color = hs
                 self._attr_effect = saved["effect"] if saved["effect"] in self.effect_list else "Solid"
+                if self.effect == EFFECT_DIY:
+                    try:
+                        self._pattern = patterns.validate_pattern(saved.get("pattern"))
+                    except ValueError:
+                        self._attr_effect = "Solid"
+                        unconfirmed = True
                 self._attr_is_on = bool(saved["on"])
                 speed = saved.get("scene_speed", DEFAULT_SCENE_SPEED)
                 self._scene_speed = speed if type(speed) is int and 1 <= speed <= 100 else DEFAULT_SCENE_SPEED
-                self._scene_paused = saved.get("scene_paused") is True and bool(saved["on"]) and bool(scene_number(self.effect))
+                self._scene_paused = saved.get("scene_paused") is True and bool(saved["on"]) and bool(scene_number(self.effect) or self.effect == EFFECT_DIY)
             except (KeyError, TypeError, ValueError):
                 pass
             interrupted = self._journal.latest and self._journal.latest.get("result") == "interrupted"
@@ -205,8 +239,22 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         percent = round(level * 100 / 255)
         speed = kwargs.get("_scene_speed", self._scene_speed)
         paused = False
+        pattern = self._pattern
         scene_id = scene_number(effect)
-        if scene_id:
+        if effect == EFFECT_DIY:
+            try:
+                pattern = patterns.validate_pattern(kwargs.get("_pattern", self._pattern))
+            except ValueError as err:
+                raise ServiceValidationError(str(err)) from err
+            adjusting = (self.is_on and self.effect == effect and not self._needs_full_upload
+                         and ATTR_EFFECT not in kwargs and "_pattern" not in kwargs
+                         and ATTR_BRIGHTNESS in kwargs)
+            paused = bool(self._scene_paused and self.effect == effect and ATTR_EFFECT not in kwargs)
+            commands = ((protocol.brightness(percent),) if adjusting
+                        else (*patterns.commands(pattern, percent)[:-1], protocol.playback(paused)))
+            if not adjusting:
+                self._needs_full_upload = True
+        elif scene_id:
             protocol.bounded(speed, 1, 100)
             adjusting = (self.is_on and self.effect == effect and not self._needs_full_upload
                          and ATTR_EFFECT not in kwargs and (ATTR_BRIGHTNESS in kwargs or "_scene_speed" in kwargs))
@@ -234,6 +282,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         completed, context = await self._execute(
             "turn_on", {"brightness": level, "hs_color": list(hs), "effect": effect,
                         **({"scene_id": scene_id, "scene_speed": speed} if scene_id else {}),
+                        **({"pattern": pattern} if effect == EFFECT_DIY else {}),
                         **({"preset_id": kwargs["_preset_id"]} if "_preset_id" in kwargs else {})},
             lambda: self._controller.send(commands),
         )
@@ -248,6 +297,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
             self._attr_effect = effect
             self._scene_speed = speed
             self._scene_paused = paused
+            self._pattern = deepcopy(pattern)
             self._attr_color_mode = ColorMode.BRIGHTNESS if effect != "Solid" else ColorMode.HS
             self._remember()
             self._publish(context)

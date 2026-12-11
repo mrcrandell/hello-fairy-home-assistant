@@ -11,6 +11,7 @@ from homeassistant.util.file import WriteError
 from homeassistant.util.json import SerializationError
 
 from .const import DOMAIN, EFFECT_CHRISTMAS, DEFAULT_SCENE_SPEED, scene_number
+from .patterns import EFFECT_DIY, validate_pattern
 
 MAX_PRESETS = 100
 
@@ -39,9 +40,14 @@ def validate_settings(settings):
     """Only expose known protocol capabilities, never arbitrary packets."""
     if not isinstance(settings, dict):
         raise ServiceValidationError("Invalid preset settings")
-    if settings.get("effect") not in ("Solid", EFFECT_CHRISTMAS) and not scene_number(settings.get("effect")):
+    if settings.get("effect") not in ("Solid", EFFECT_CHRISTMAS, EFFECT_DIY) and not scene_number(settings.get("effect")):
         raise ServiceValidationError("Unsupported preset pattern")
     value = {"effect": settings["effect"]}
+    if value["effect"] == EFFECT_DIY:
+        try:
+            value["pattern"] = validate_pattern(settings.get("pattern"))
+        except ValueError as err:
+            raise ServiceValidationError(str(err)) from err
     if scene_number(value["effect"]):
         speed = settings.get("scene_speed", DEFAULT_SCENE_SPEED)
         if type(speed) is not int or not 1 <= speed <= 100:
@@ -99,7 +105,7 @@ class PresetStore:
                 return deepcopy(item)
         raise ServiceValidationError("Preset no longer exists on this light")
 
-    async def mutate(self, operation, *, preset_id=None, name=None, settings=None):
+    async def mutate(self, operation, *, preset_id=None, name=None, settings=None, expected_pattern=None):
         """Serialize durable writes; failed saves never publish a false success."""
         async with self._lock:
             if self._hass.state is CoreState.stopping:
@@ -117,6 +123,11 @@ class PresetStore:
                     raise ServiceValidationError("Preset no longer exists on this light")
                 if operation == "rename":
                     item["name"] = validate_name(name)
+                elif operation == "edit_pattern":
+                    if item["effect"] != EFFECT_DIY or item["pattern"] != expected_pattern:
+                        raise ServiceValidationError("Pattern changed in another client; reopen it before saving")
+                    replacement = {"id": item["id"], "name": validate_name(name), **validate_settings(settings)}
+                    items[items.index(item)] = replacement
                 elif operation == "replace":
                     replacement = {"id": item["id"], "name": item["name"], **validate_settings(settings)}
                     items[items.index(item)] = replacement

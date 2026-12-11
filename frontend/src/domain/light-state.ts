@@ -2,6 +2,7 @@ import type { HassEntity, HsColor, LightModel } from '../types';
 import { COLOR_PRESETS } from './presets';
 import { hsToHex, matchesHs } from './colors';
 import { SCENE_PREVIEWS, sceneId } from './scene-previews';
+import { DIY_EFFECT, isPattern, patternDescription } from './patterns';
 
 function isHs(value: unknown): value is HsColor {
   return (
@@ -54,6 +55,8 @@ export function lightModel(entity?: HassEntity): LightModel {
   const rawEffect = (isOn ? attrs.effect : saved.effect) ?? saved.effect;
   const effect = typeof rawEffect === 'string' && rawEffect ? rawEffect : 'Solid';
   const id = sceneId(effect);
+  const rawPattern = attrs.diy_pattern ?? saved.pattern;
+  const pattern = effect === DIY_EFFECT && isPattern(rawPattern) ? rawPattern : undefined;
   const speed = attrs.scene_speed ?? saved.scene_speed;
   const rawHs = (isOn ? attrs.hs_color : saved.hs_color) ?? saved.hs_color;
   const hs: HsColor = isHs(rawHs) ? rawHs : [0, 0];
@@ -73,20 +76,25 @@ export function lightModel(entity?: HassEntity): LightModel {
     state: entity.state,
     isOn,
     effect,
+    pattern,
     sceneId: id,
     sceneSpeed:
       typeof speed === 'number' && Number.isInteger(speed) && speed >= 1 && speed <= 100
         ? speed
         : 54,
-    scenePaused: Boolean(id && isOn && (attrs.scene_paused ?? saved.scene_paused) === true),
+    scenePaused: Boolean(
+      (id || pattern) && isOn && (attrs.scene_paused ?? saved.scene_paused) === true,
+    ),
     supportedScenes: Array.isArray(attrs.effect_list)
       ? attrs.effect_list.map(sceneId).filter((id): id is number => id !== null)
       : [],
-    description: id
-      ? SCENE_PREVIEWS[id - 1]!.label
-      : effect === 'Christmas Red & White'
-        ? 'Alternating red and bright white'
-        : 'Solid color',
+    description: pattern
+      ? patternDescription(pattern)
+      : id
+        ? SCENE_PREVIEWS[id - 1]!.label
+        : effect === 'Christmas Red & White'
+          ? 'Alternating red and bright white'
+          : 'Solid color',
     hs,
     level: Math.max(1, Math.round((raw / 255) * 100)),
     preset: preset?.id || null,

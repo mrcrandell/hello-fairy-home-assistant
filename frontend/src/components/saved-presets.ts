@@ -4,6 +4,7 @@ import type { PresetAction, SavedPreset } from '../types';
 import { hsToHex } from '../domain/colors';
 import { sceneId } from '../domain/scene-previews';
 import './scene-thumbnail';
+import './pattern-preview';
 
 type Mode = 'save' | 'manage' | 'rename' | 'replace' | 'delete' | null;
 
@@ -24,6 +25,7 @@ export class SavedPresets extends LitElement {
     _message: { state: true },
     compact: { type: Boolean, reflect: true },
     libraryVisible: { type: Boolean },
+    supportsDiy: { type: Boolean },
   };
   declare presets: SavedPreset[];
   declare activeId?: string | null;
@@ -39,6 +41,7 @@ export class SavedPresets extends LitElement {
   declare private _message: string;
   declare compact: boolean;
   declare libraryVisible: boolean;
+  declare supportsDiy: boolean;
   private _editing: SavedPreset | null = null;
   private _sequence = 0;
   private _returnFocus: HTMLElement | null = null;
@@ -53,6 +56,7 @@ export class SavedPresets extends LitElement {
     this._message = '';
     this.compact = false;
     this.libraryVisible = true;
+    this.supportsDiy = false;
   }
   openSave() {
     if (this.canSave && !this._busy && !this.blocked) this._open('save');
@@ -412,6 +416,41 @@ export class SavedPresets extends LitElement {
             </form>`
           : mode === 'manage'
             ? html`
+                ${
+                  preset?.pattern && this.supportsDiy
+                    ? html`<button
+                          class="manage"
+                          ?disabled=${this._busy || this.blocked || !exists}
+                          @click=${() => {
+                            this._close();
+                            this.dispatchEvent(
+                              new CustomEvent('edit-pattern', {
+                                detail: structuredClone(preset),
+                                bubbles: true,
+                                composed: true,
+                              }),
+                            );
+                          }}
+                        >
+                          Edit pattern</button
+                        ><button
+                          class="manage"
+                          ?disabled=${this._busy || this.blocked || !exists}
+                          @click=${() => {
+                            this._close();
+                            this.dispatchEvent(
+                              new CustomEvent('duplicate-pattern', {
+                                detail: structuredClone(preset),
+                                bubbles: true,
+                                composed: true,
+                              }),
+                            );
+                          }}
+                        >
+                          Duplicate pattern
+                        </button>`
+                    : nothing
+                }
                 <button
                   class="manage"
                   ?disabled=${this._busy || !exists}
@@ -479,6 +518,7 @@ export class SavedPresets extends LitElement {
   }
   protected render() {
     return html`<div ?hidden=${!this.libraryVisible}>
+        ${this.supportsDiy ? html`<div class="heading"><button class="text-button" ?disabled=${this.blocked || this._busy} @click=${() => this.dispatchEvent(new CustomEvent('create-pattern', { bubbles: true, composed: true }))}>＋ Create pattern</button></div>` : nothing}
         <div class="heading" ?hidden=${this.compact}>
           <h3>Saved presets</h3>
           <button
@@ -507,15 +547,20 @@ export class SavedPresets extends LitElement {
                         @click=${() => void this._run({ service: 'apply_preset', data: { preset_id: p.id } }, 'Preset applied')}
                       >
                         ${
-                          sceneId(p.effect)
-                            ? html`<hf-scene-thumbnail
-                                .scene=${sceneId(p.effect)!}
-                                .speed=${p.scene_speed ?? 54}
-                              ></hf-scene-thumbnail>`
-                            : html`<span
-                                class="preview"
-                                style=${`--preview:${p.effect !== 'Solid' ? 'repeating-linear-gradient(120deg,#df2638 0 8px,#fafafa 8px 16px)' : hsToHex(p.hs_color || [0, 0])}`}
-                              ></span>`
+                          p.pattern
+                            ? html`<hf-pattern-preview
+                                .pattern=${p.pattern}
+                                .playing=${p.pattern.motion !== 'still' && p.pattern.speed > 0}
+                              ></hf-pattern-preview>`
+                            : sceneId(p.effect)
+                              ? html`<hf-scene-thumbnail
+                                  .scene=${sceneId(p.effect)!}
+                                  .speed=${p.scene_speed ?? 54}
+                                ></hf-scene-thumbnail>`
+                              : html`<span
+                                  class="preview"
+                                  style=${`--preview:${p.effect !== 'Solid' ? 'repeating-linear-gradient(120deg,#df2638 0 8px,#fafafa 8px 16px)' : hsToHex(p.hs_color || [0, 0])}`}
+                                ></span>`
                         }
                         ${
                           !this.compact

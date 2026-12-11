@@ -97,7 +97,7 @@ export class HelloFairyControls extends LitElement {
         <div class="identity">
           <h2>${this.name || 'Hello Fairy'}</h2>
           <div class="status" role="status" aria-live="polite">${status}</div>
-          ${m.exists && !m.blocked ? html`<div class="selection-description">${m.description}</div>` : nothing}
+          ${m.exists && !m.blocked && m.description !== m.name ? html`<div class="selection-description">${m.description}</div>` : nothing}
         </div>
         <button
           class="power"
@@ -176,26 +176,29 @@ export class HelloFairyControls extends LitElement {
           />
         </div>
         ${
-          tab === 'scenes' || (tab === 'saved' && m.sceneId)
+          tab === 'scenes' ||
+          (tab === 'saved' && (m.sceneId || (m.pattern && m.pattern.motion !== 'still')))
             ? html`<div>
                 <div class="brightness-header">
                   <label for="scene-speed">Speed</label
-                  ><output for="scene-speed">${this._draftSpeed ?? m.sceneSpeed ?? 54}%</output>
+                  ><output for="scene-speed"
+                    >${this._draftSpeed ?? m.pattern?.speed ?? m.sceneSpeed ?? 54}%</output
+                  >
                 </div>
                 <input
                   id="scene-speed"
                   type="range"
-                  min="1"
+                  min=${m.pattern ? '0' : '1'}
                   max="100"
                   step="1"
-                  .value=${live(String(this._draftSpeed ?? m.sceneSpeed ?? 54))}
-                  ?disabled=${m.blocked || !m.sceneId || this.pending}
+                  .value=${live(String(this._draftSpeed ?? m.pattern?.speed ?? m.sceneSpeed ?? 54))}
+                  ?disabled=${m.blocked || !(m.sceneId || m.pattern) || this.pending}
                   @input=${(e: Event) => (this._draftSpeed = Number((e.target as HTMLInputElement).value))}
                   @change=${(e: Event) => {
                     this._draftSpeed = undefined;
                     this._intent({
                       domain: 'hello_fairy',
-                      service: 'set_scene_speed',
+                      service: m.pattern ? 'set_pattern_speed' : 'set_scene_speed',
                       data: { speed: Number((e.target as HTMLInputElement).value) },
                     });
                   }}
@@ -248,7 +251,7 @@ export class HelloFairyControls extends LitElement {
         }
       </section>
       <div class="panel-actions">
-        ${m.sceneId ? html`<button class="scene-pause" type="button" ?disabled=${m.blocked || !m.isOn || this.pending || Boolean(this.error) || m.state === 'unknown'} @click=${() => this._intent({ domain: 'hello_fairy', service: 'pause_scene', data: { paused: !m.scenePaused } })}>${m.scenePaused ? 'Resume scene' : 'Pause scene'}</button>` : nothing}
+        ${m.sceneId || (m.pattern && m.pattern.motion !== 'still' && m.pattern.speed > 0) ? html`<button class="scene-pause" type="button" ?disabled=${m.blocked || !m.isOn || this.pending || Boolean(this.error) || m.state === 'unknown'} @click=${() => this._intent({ domain: 'hello_fairy', service: 'pause_scene', data: { paused: !m.scenePaused } })}>${m.scenePaused ? 'Resume scene' : 'Pause scene'}</button>` : nothing}
         ${this.supportsPresets ? html`<button class="save-current" type="button" ?disabled=${!this.canSave} @click=${() => this.dispatchEvent(new CustomEvent('save-current', { bubbles: true, composed: true }))}>＋ Save current</button>` : nothing}
       </div>
       <div

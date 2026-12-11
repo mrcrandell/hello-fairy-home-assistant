@@ -26,7 +26,7 @@ This page does not control devices or alter the deployed dashboard.
 npm run check                 # lint, formatting, tests, typecheck and production build
 npm run test:watch
 npm run format
-npm run pack:integration      # creates dist/hello-fairy-0.4.0.zip
+npm run pack:integration      # creates dist/hello-fairy-0.5.0.zip
 ```
 
 The built browser module and third-party notices are committed in
@@ -71,7 +71,7 @@ Install/update the integration files, then restart HA once to register the stati
 asset route. In dashboard Resources, add a **JavaScript module**:
 
 ```text
-/hello_fairy_static/hello-fairy-card.js?v=0.4.0
+/hello_fairy_static/hello-fairy-card.js?v=0.5.0
 ```
 
 Add a manual dashboard card using `examples/dashboard-card.yaml`, substituting the
@@ -123,4 +123,4 @@ scenes with their speed. The Scenes tab offers all 58 House scenes with original
 animated previews, speed, and pause/resume. See [app scenes](app-scenes.md).
 Data belongs to the integration and is shared across clients; it is never stored
 only in the browser. See [saved presets](saved-presets.md) for actions and behavior.
-Arbitrary bulb-pattern editing and editable common swatches remain future work.
+The Saved tab also opens the shared DIY editor. See [DIY patterns](diy-patterns.md). Multi-frame editing and editable common swatches remain future work.

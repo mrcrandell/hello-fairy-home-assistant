@@ -6,13 +6,13 @@
 - Controller: one connection and ordered transaction per device, bounded pacing and cancellation between writes. The latest request supersedes earlier work; off can preempt uploads after the current write.
 - HA adapter: device configuration, Bluetooth adapter selection through HA, entities, pattern persistence and diagnostics.
 - Conductor: everyday touch controls, subscribed HA state, named patterns and command errors.
-- Editor: separate future TypeScript application; no raw BLE access from the browser.
+- Editor: reusable Lit component with TypeScript pattern/palette functions. Its host supplies persistence actions; the browser has no raw BLE access.
 
-Saved pattern schema v1 starts with named static patterns containing exactly 50 palette codes. Red is 0, white is 255, and erased is 254. The protocol model is intentionally narrower than the future editor model. Arbitrary RGB/HS palettes and animation frame semantics need more evidence before being exposed as general capabilities.
+DIY pattern schema v1 contains exactly 50 palette codes, an optional reusable palette, a captured motion mode and speed. Red is 0, white is 255, and erased is 254. The protocol model is intentionally narrower than the future editor model. Arbitrary saturation and animation frame semantics need more evidence before being exposed as general capabilities. See [DIY patterns](diy-patterns.md) for color conversion, concurrency and playback semantics.
 
 Version 0.3.0's [saved preset library](saved-presets.md) stores named Solid colors
 or references to the existing built-in Christmas pattern, with optional brightness.
-It does not yet expose the arbitrary 50-bulb editor schema. Storage is per config
+Version 0.5.0 extends that same library with DIY records and the shared 50-bulb editor; existing IDs and entries are retained. Storage is per config
 entry; normal HA entity actions enforce permissions and publish shared attributes.
 Atomic writes complete before publishing library changes. A small Store subclass
 surfaces errors HA normally only logs; real HA tests guard this protected hook.

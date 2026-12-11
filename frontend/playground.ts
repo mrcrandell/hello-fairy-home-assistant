@@ -1,5 +1,6 @@
 import './src/ha/hello-fairy-card';
-import type { HassEntity, HomeAssistant, HsColor, SavedPreset } from './src/types';
+import type { HassEntity, HomeAssistant, HsColor, SavedPreset, DiyPattern } from './src/types';
+import { DIY_EFFECT, MOTIONS, isPattern } from './src/domain/patterns';
 import { COLOR_PRESETS } from './src/domain/presets';
 import { SCENE_PREVIEWS, sceneId, sceneEffect } from './src/domain/scene-previews';
 
@@ -27,6 +28,7 @@ const saved = {
   effect: 'Scene 23',
   scene_speed: 54,
   scene_paused: false,
+  pattern: undefined as DiyPattern | undefined,
 };
 let error: string | null = null;
 let missing = false;
@@ -40,6 +42,18 @@ let presets: SavedPreset[] = [
   { id: 'demo-blue', name: 'Evening blue', effect: 'Solid', hs_color: [220, 55] },
   { id: 'demo-scene', name: 'Rainbow evening', effect: 'Scene 23', scene_speed: 54 },
 ];
+presets.push({
+  id: 'demo-diy',
+  name: 'Garden stripe',
+  effect: DIY_EFFECT,
+  pattern: {
+    version: 1,
+    pixels: Array.from({ length: 50 }, (_, i) => [0, 255, 60][i % 3]!),
+    palette: [0, 255, 60],
+    motion: 'cycle_right',
+    speed: 40,
+  },
+});
 let selected: string | null = 'demo-scene';
 
 function update() {
@@ -53,11 +67,15 @@ function update() {
       effect_list: [
         'Solid',
         'Christmas Red & White',
+        DIY_EFFECT,
         ...SCENE_PREVIEWS.map((s) => sceneEffect(s.id)),
       ],
+      diy_capabilities: { version: 1, bulb_count: 50, motions: Object.keys(MOTIONS) },
+      diy_pattern: saved.effect === DIY_EFFECT ? saved.pattern : null,
       scene_id: sceneId(saved.effect),
       scene_speed: sceneId(saved.effect) ? saved.scene_speed : null,
-      scene_paused: sceneId(saved.effect) ? saved.scene_paused : false,
+      scene_paused:
+        sceneId(saved.effect) || saved.effect === DIY_EFFECT ? saved.scene_paused : false,
       remembered_state: { ...saved },
       last_command_error: error,
       saved_presets: presets.map((p) => ({ ...p })),
@@ -80,7 +98,13 @@ function update() {
         failNext.checked = false;
         if (
           domain === 'hello_fairy' &&
-          ['save_preset', 'rename_preset', 'replace_preset', 'delete_preset'].includes(service)
+          [
+            'save_pattern',
+            'save_preset',
+            'rename_preset',
+            'replace_preset',
+            'delete_preset',
+          ].includes(service)
         )
           throw new Error('Simulated preset storage failure');
         error = 'Simulated connection failure';
@@ -89,8 +113,18 @@ function update() {
         throw new Error(error);
       }
       error = null;
+      if (domain === 'hello_fairy' && service === 'set_pattern_speed') {
+        if (!saved.pattern || saved.effect !== DIY_EFFECT) throw new Error('Select a DIY pattern');
+        saved.pattern = { ...saved.pattern, speed: Number(data.speed) };
+        saved.on = true;
+        scenario.value = 'on';
+        selected = null;
+        update();
+        return;
+      }
       if (domain === 'hello_fairy' && ['set_scene_speed', 'pause_scene'].includes(service)) {
-        if (!sceneId(saved.effect)) throw new Error('Select an app scene first');
+        if (!sceneId(saved.effect) && saved.effect !== DIY_EFFECT)
+          throw new Error('Select an app scene first');
         if (service === 'set_scene_speed') {
           saved.scene_speed = Number(data.speed);
           saved.on = true;
@@ -103,11 +137,36 @@ function update() {
         update();
         return;
       }
+      if (domain === 'hello_fairy' && service === 'save_pattern') {
+        if (!isPattern(data.pattern)) throw new Error('Invalid pattern');
+        const name = String(data.name).trim();
+        const old = presets.find((p) => p.id === data.preset_id);
+        if (presets.some((p) => p.id !== old?.id && p.name.toLowerCase() === name.toLowerCase()))
+          throw new Error('Name already exists');
+        if (
+          data.preset_id &&
+          (!old || JSON.stringify(old.pattern) !== JSON.stringify(data.expected_pattern))
+        )
+          throw new Error('Pattern changed in another client');
+        const item: SavedPreset = {
+          id: old?.id || crypto.randomUUID(),
+          name,
+          effect: DIY_EFFECT,
+          pattern: structuredClone(data.pattern),
+          ...(typeof data.brightness === 'number' ? { brightness: data.brightness } : {}),
+        };
+        presets = old ? presets.map((p) => (p.id === old.id ? item : p)) : [...presets, item];
+        update();
+        return;
+      }
       if (domain === 'hello_fairy') {
         const preset = presets.find((p) => p.id === data.preset_id);
         const capture = () => ({
           effect: saved.effect as SavedPreset['effect'],
           ...(sceneId(saved.effect) ? { scene_speed: saved.scene_speed } : {}),
+          ...(saved.effect === DIY_EFFECT && saved.pattern
+            ? { pattern: structuredClone(saved.pattern) }
+            : {}),
           ...(saved.effect === 'Solid' ? { hs_color: saved.hs_color } : {}),
           ...(data.include_brightness !== false ? { brightness: saved.brightness } : {}),
         });
@@ -132,6 +191,7 @@ function update() {
           if (service === 'apply_preset') {
             saved.on = true;
             saved.effect = preset.effect;
+            if (preset.pattern) saved.pattern = structuredClone(preset.pattern);
             if (preset.hs_color) saved.hs_color = preset.hs_color;
             if (preset.brightness != null) saved.brightness = preset.brightness;
             if (preset.scene_speed != null) saved.scene_speed = preset.scene_speed;
