@@ -214,3 +214,56 @@ These checks validate UI wiring, accepted writes, and HA state, not independentl
 observed physical animations. The preview models remain approximate. No entity IDs,
 schedules, Apple Home pairing, or ESPHome firmware were changed. Private rollback
 files and local check evidence were retained outside this public repository.
+
+## DIY editor and playback deployment — 2026-12-11
+
+The 0.5.0 runtime (`c601d46`) was backed up and installed through Studio Code
+Server. All 21 fast Python tests passed on the host, and the HA configuration
+check passed before Core restarted. The active Core version was 2026.12.2.
+All 19 runtime files were verified against the packaged source.
+
+Live checks passed:
+
+- Chrome rendered the 50-bulb create form, four-color palette, repeat operation,
+  local animated preview, named save and saved thumbnail. Saving left the active
+  Christmas output unchanged. Scenes retained the original 58-preset gallery.
+- The first browser apply timed out. HA marked state unknown, retained the previous
+  successful Christmas settings and recorded `TimeoutError`. Direct Mac HTTP and
+  browser connections also stalled; other integrations logged connection errors.
+  This correlation does not establish a cause. The existing SSH connection and
+  HA's internal API provided a working verification route without changing access.
+- An explicit Christmas restore completed in 6.6 seconds. Subsequent uploads of
+  Still, Cycle left/right, Move left/right, Flicker and Breathe all completed in
+  roughly 6.3–6.6 seconds and reported the expected DIY data.
+- Positive speed → zero → positive speed, pause, brightness while paused and resume
+  completed. Reload preserved the remembered pattern, brightness, pause, library
+  and last command without a startup write. The first speed change after reload
+  rebuilt the paused pattern. Off/on rebuilt it again successfully.
+- A numbered app scene remained usable. The temporary API verification preset was
+  removed; all three original preset IDs/settings were preserved. Chrome's named
+  example, **Festive four-color stripe**, remains available in Saved.
+- Exact household output/settings were restored: on, Christmas Red & White,
+  brightness 255/255, remembered solid HS `[325.9, 62.4]`. The 11 PM automation
+  remained enabled, and the household configuration working tree was clean.
+
+Live inspection found that reopening a saved animated pattern displayed Still in
+its dropdown even though its stored motion was correct. Patch 0.5.1 (`798c552`)
+synchronizes the native select after its options render. It also reads HA's plain
+WebSocket error messages rather than showing `[object Object]`, and includes the
+exception type when a backend exception has an empty message. Regression checks
+cover all seven saved motion selections in edit/duplicate mode and plain-object
+service errors. All 50 frontend and 21 fast Python tests passed locally; the full
+protocol/frontend/real-HA CI suite passed. The 0.5.1 package passed configuration
+checking and all 19 installed file hashes matched it.
+The subsequent Core restart preserved the exact remembered settings, library
+and last command without issuing a startup write. The enabled nightly schedule
+and clean household working tree were verified again afterward.
+The final post-patch native Chrome check could not run because computer use
+reported `cgWindowNotFound`; the corrected selection is covered by automated
+checks, but its final live-browser visual confirmation remains pending.
+
+No physical radio outage was induced. Successful GATT writes and HA attributes
+are not independent confirmation of the actual bulb colors or motion. Preview
+animations are illustrative; multi-frame DIY remains unsupported. No entity IDs,
+HomeKit pairing, ESPHome firmware or schedules were changed. Private backups,
+initial/final state and check scripts remain outside this public repository.
