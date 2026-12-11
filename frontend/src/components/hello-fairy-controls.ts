@@ -1,4 +1,4 @@
-import { LitElement, html, nothing, unsafeCSS } from 'lit';
+import { LitElement, html, nothing, unsafeCSS, type PropertyValues } from 'lit';
 import { live } from 'lit/directives/live.js';
 import {
   mdiLightbulbOutline,
@@ -17,6 +17,8 @@ import { lightModel } from '../domain/light-state';
 import { COLOR_PRESETS, presetAction } from '../domain/presets';
 import { customColorAction } from '../domain/colors';
 import './color-swatches';
+import './scene-browser';
+export type ControlTab = 'colors' | 'scenes' | 'saved';
 
 /** Presentation only. The host supplies state and handles action events. */
 export class HelloFairyControls extends LitElement {
@@ -28,6 +30,11 @@ export class HelloFairyControls extends LitElement {
     canRetry: { type: Boolean },
     footer: { type: String },
     _draftLevel: { state: true },
+    _draftSpeed: { state: true },
+    tab: { type: String },
+    entityKey: { type: String },
+    supportsPresets: { type: Boolean },
+    canSave: { type: Boolean },
   };
   declare model?: LightModel;
   declare name?: string;
@@ -36,7 +43,27 @@ export class HelloFairyControls extends LitElement {
   declare canRetry: boolean;
   declare footer?: string;
   declare private _draftLevel?: number;
+  declare private _draftSpeed?: number;
+  declare tab?: ControlTab;
+  declare entityKey?: string;
+  declare supportsPresets: boolean;
+  declare canSave: boolean;
   static styles = unsafeCSS(styles);
+  protected willUpdate(changes: PropertyValues<this>) {
+    if (changes.has('entityKey')) {
+      this._draftLevel = undefined;
+      this._draftSpeed = undefined;
+    }
+  }
+
+  private _selectTab(tab: ControlTab) {
+    this.tab = tab;
+    this._draftSpeed = undefined;
+    this._draftLevel = undefined;
+    this.dispatchEvent(
+      new CustomEvent('tab-selected', { detail: tab, bubbles: true, composed: true }),
+    );
+  }
 
   private _intent(action: LightAction) {
     this.dispatchEvent(
@@ -63,12 +90,14 @@ export class HelloFairyControls extends LitElement {
           ? 'Sending command…'
           : this.error || m.state === 'unknown'
             ? 'State unknown'
-            : `${m.isOn ? 'On' : 'Off'} · ${m.name}`;
+            : `${m.isOn ? (m.scenePaused ? 'Paused' : 'On') : 'Off'} · ${m.name}`;
+    const tab = this.tab || 'colors';
     return html` <div class="heading">
         ${icon(mdiLightbulbOutline, 'bulb')}
         <div class="identity">
           <h2>${this.name || 'Hello Fairy'}</h2>
           <div class="status" role="status" aria-live="polite">${status}</div>
+          ${m.exists && !m.blocked ? html`<div class="selection-description">${m.description}</div>` : nothing}
         </div>
         <button
           class="power"
@@ -81,50 +110,154 @@ export class HelloFairyControls extends LitElement {
           ${icon(mdiPower)}
         </button>
       </div>
-      <div class="brightness-header">
-        <label for="level">Brightness</label
-        ><output for="level">${this._draftLevel ?? m.level}%</output>
+      <div class="tabs" role="tablist" aria-label="Light controls">
+        ${(['colors', 'scenes', 'saved'] as const).map(
+          (name, i) =>
+            html`<button
+              class="tab"
+              type="button"
+              id=${`tab-${name}`}
+              role="tab"
+              aria-controls=${`panel-${name}`}
+              aria-selected=${String(tab === name)}
+              ?disabled=${name === 'saved' && !this.supportsPresets}
+              @click=${() => this._selectTab(name)}
+              @keydown=${(event: KeyboardEvent) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const tabs = [
+                  'colors',
+                  'scenes',
+                  ...(this.supportsPresets ? ['saved'] : []),
+                ] as ControlTab[];
+                const index =
+                  event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? tabs.length - 1
+                      : (i + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                this._selectTab(tabs[index]!);
+                void this.updateComplete.then(() =>
+                  this.shadowRoot?.querySelector<HTMLButtonElement>(`#tab-${tabs[index]}`)?.focus(),
+                );
+              }}
+            >
+              ${name === 'colors' ? 'Colors' : name === 'scenes' ? 'Scenes' : 'Saved'}
+            </button>`,
+        )}
       </div>
-      <input
-        id="level"
-        type="range"
-        min="1"
-        max="100"
-        step="1"
-        .value=${live(String(this._draftLevel ?? m.level))}
-        ?disabled=${m.blocked}
-        @input=${(event: Event) => {
-          this._draftLevel = Number((event.target as HTMLInputElement).value);
-        }}
-        @change=${(event: Event) => {
-          this._draftLevel = undefined;
-          this._intent({
-            service: 'turn_on',
-            data: { brightness_pct: Number((event.target as HTMLInputElement).value) },
-          });
-        }}
-        @blur=${() => {
-          this._draftLevel = undefined;
-        }}
-      />
-      <h3>Colors &amp; patterns</h3>
-      <hf-color-swatches
-        .selected=${m.state === 'unknown' || this.error ? null : m.preset}
-        .disabled=${m.blocked}
-        .supportsPattern=${m.supportsPattern}
-        @preset-selected=${this._preset}
-      ></hf-color-swatches>
-      <label class="custom" for="custom-color"
-        >${icon(mdiPaletteOutline)}<span>Custom color</span>
-        <input
-          id="custom-color"
-          type="color"
-          .value=${live(m.hex)}
-          aria-label="Choose a custom light color"
-          ?disabled=${m.blocked}
-          @change=${(event: Event) => this._intent(customColorAction((event.target as HTMLInputElement).value))}
-      /></label>
-      <slot name="saved-presets"></slot>
+      <div class="levels">
+        <div>
+          <div class="brightness-header">
+            <label for="level">Brightness</label
+            ><output for="level">${this._draftLevel ?? m.level}%</output>
+          </div>
+          <input
+            id="level"
+            type="range"
+            min="1"
+            max="100"
+            step="1"
+            .value=${live(String(this._draftLevel ?? m.level))}
+            ?disabled=${m.blocked}
+            @input=${(event: Event) => {
+              this._draftLevel = Number((event.target as HTMLInputElement).value);
+            }}
+            @change=${(event: Event) => {
+              this._draftLevel = undefined;
+              this._intent({
+                service: 'turn_on',
+                data: { brightness_pct: Number((event.target as HTMLInputElement).value) },
+              });
+            }}
+            @blur=${() => {
+              this._draftLevel = undefined;
+            }}
+          />
+        </div>
+        ${
+          tab === 'scenes' || (tab === 'saved' && m.sceneId)
+            ? html`<div>
+                <div class="brightness-header">
+                  <label for="scene-speed">Speed</label
+                  ><output for="scene-speed">${this._draftSpeed ?? m.sceneSpeed ?? 54}%</output>
+                </div>
+                <input
+                  id="scene-speed"
+                  type="range"
+                  min="1"
+                  max="100"
+                  step="1"
+                  .value=${live(String(this._draftSpeed ?? m.sceneSpeed ?? 54))}
+                  ?disabled=${m.blocked || !m.sceneId || this.pending}
+                  @input=${(e: Event) => (this._draftSpeed = Number((e.target as HTMLInputElement).value))}
+                  @change=${(e: Event) => {
+                    this._draftSpeed = undefined;
+                    this._intent({
+                      domain: 'hello_fairy',
+                      service: 'set_scene_speed',
+                      data: { speed: Number((e.target as HTMLInputElement).value) },
+                    });
+                  }}
+                  @blur=${() => (this._draftSpeed = undefined)}
+                />
+              </div>`
+            : nothing
+        }
+      </div>
+      <section
+        id="panel-colors"
+        role="tabpanel"
+        aria-labelledby="tab-colors"
+        ?hidden=${tab !== 'colors'}
+      >
+        <hf-color-swatches
+          .selected=${m.state === 'unknown' || this.error ? null : m.preset}
+          .disabled=${m.blocked}
+          .supportsPattern=${m.supportsPattern}
+          @preset-selected=${this._preset}
+        ></hf-color-swatches>
+        <label class="custom" for="custom-color"
+          >${icon(mdiPaletteOutline)}<span>Custom color</span>
+          <input
+            id="custom-color"
+            type="color"
+            .value=${live(m.hex)}
+            aria-label="Choose a custom light color"
+            ?disabled=${m.blocked}
+            @change=${(event: Event) => this._intent(customColorAction((event.target as HTMLInputElement).value))}
+        /></label>
+      </section>
+      <section
+        id="panel-scenes"
+        role="tabpanel"
+        aria-labelledby="tab-scenes"
+        ?hidden=${tab !== 'scenes'}
+      >
+        ${
+          tab === 'scenes'
+            ? html`<hf-scene-browser
+                  .entityKey=${this.entityKey}
+                  .selected=${m.error || m.state === 'unknown' ? null : m.sceneId}
+                  .speed=${m.sceneSpeed ?? 54}
+                  .supported=${m.supportedScenes || []}
+                  .disabled=${m.blocked}
+                ></hf-scene-browser>
+                <p class="scene-note">Approximate previews · Tap a thumbnail to play</p>`
+            : nothing
+        }
+      </section>
+      <div class="panel-actions">
+        ${m.sceneId ? html`<button class="scene-pause" type="button" ?disabled=${m.blocked || !m.isOn || this.pending || Boolean(this.error) || m.state === 'unknown'} @click=${() => this._intent({ domain: 'hello_fairy', service: 'pause_scene', data: { paused: !m.scenePaused } })}>${m.scenePaused ? 'Resume scene' : 'Pause scene'}</button>` : nothing}
+        ${this.supportsPresets ? html`<button class="save-current" type="button" ?disabled=${!this.canSave} @click=${() => this.dispatchEvent(new CustomEvent('save-current', { bubbles: true, composed: true }))}>＋ Save current</button>` : nothing}
+      </div>
+      <div
+        id="panel-saved"
+        role=${tab === 'saved' ? 'tabpanel' : nothing}
+        aria-labelledby=${tab === 'saved' ? 'tab-saved' : nothing}
+      >
+        <slot name="saved-presets"></slot>
+      </div>
       <div class="footer" ?hidden=${!this.footer}>
         ${icon(mdiClockOutline)}<span>${this.footer}</span>
       </div>
@@ -136,7 +269,8 @@ export class HelloFairyControls extends LitElement {
                 ${m.lastCommand.result === 'completed' ? 'transmitted' : m.lastCommand.result}
               </summary>
               <p>
-                ${m.lastCommand.action === 'turn_off' ? 'Turn off' : 'Turn on / adjust'} ·
+                ${m.lastCommand.action === 'turn_off' ? 'Turn off' : m.lastCommand.action === 'pause_scene' ? 'Pause / resume scene' : 'Turn on / adjust'}
+                ·
                 <time datetime=${m.lastCommand.finishedAt || m.lastCommand.startedAt}
                   >${new Date(
                     m.lastCommand.finishedAt || m.lastCommand.startedAt,

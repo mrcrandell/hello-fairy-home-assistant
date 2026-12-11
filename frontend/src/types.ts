@@ -17,12 +17,15 @@ export interface CardConfig {
   schedule_label?: string;
 }
 export interface LightAction {
-  service: 'turn_on' | 'turn_off';
+  domain?: 'light' | 'hello_fairy';
+  service: 'turn_on' | 'turn_off' | 'set_scene_speed' | 'pause_scene';
   data: {
     hs_color?: HsColor;
     brightness?: number;
     brightness_pct?: number;
     effect?: string;
+    speed?: number;
+    paused?: boolean;
   };
 }
 export interface ColorPreset {
@@ -35,7 +38,8 @@ export interface ColorPreset {
 export interface SavedPreset {
   id: string;
   name: string;
-  effect: 'Solid' | 'Christmas Red & White';
+  effect: string;
+  scene_speed?: number;
   hs_color?: HsColor;
   brightness?: number;
 }
@@ -57,4 +61,9 @@ export interface LightModel {
   name: string;
   error: string | null;
   supportsPattern: boolean;
+  sceneId?: number | null;
+  sceneSpeed?: number;
+  scenePaused?: boolean;
+  supportedScenes?: readonly number[];
+  description?: string;
 }

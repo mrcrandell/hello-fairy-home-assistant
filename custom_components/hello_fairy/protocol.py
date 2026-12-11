@@ -21,6 +21,17 @@ def brightness(percent: int) -> bytes:
     return bytes((0xAA, 0x12, 1, bounded(percent, 0, 100), 0xBB))
 
 
+def scene_speed(percent: int) -> bytes:
+    prefix = bytes((0xAA, 0x0C, 1, bounded(percent, 1, 100)))
+    return prefix + bytes((sum(prefix) & 255,))
+
+
+def playback(paused: bool) -> bytes:
+    if not isinstance(paused, bool):
+        raise ValueError("Expected a pause boolean")
+    return bytes((0xAA, 0x11, 1, int(paused), 0xBB))
+
+
 def static_color(hue: int, saturation: int, level: int) -> bytes:
     values = (bounded(hue, 0, 360), bounded(saturation, 0, 1000), bounded(level, 0, 1000))
     return b"\xAA\x03\x07\x01" + b"".join(v.to_bytes(2, "big") for v in values) + b"\xBB"

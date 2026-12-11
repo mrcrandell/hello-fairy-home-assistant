@@ -78,3 +78,32 @@ delete_preset:
       required: true
       selector:
         text:
+set_scene_speed:
+  name: Set scene speed
+  description: Adjust the selected app scene. Turns it on if off; preserves pause while already on.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    speed:
+      name: Speed
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: slider
+pause_scene:
+  name: Pause or resume scene
+  description: Pause or resume a running app scene without changing its brightness or speed.
+  target:
+    entity:
+      integration: hello_fairy
+      domain: light
+  fields:
+    paused:
+      name: Paused
+      required: true
+      selector:
+        boolean:

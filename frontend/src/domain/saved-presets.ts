@@ -1,4 +1,5 @@
 import type { SavedPreset } from '../types';
+import { sceneId } from './scene-previews';
 
 /** Treat entity attributes as data, never markup or executable pattern commands. */
 export function savedPresets(value: unknown): SavedPreset[] {
@@ -12,7 +13,12 @@ export function savedPresets(value: unknown): SavedPreset[] {
       typeof p.name !== 'string' ||
       !p.name.trim() ||
       p.name.length > 60 ||
-      !['Solid', 'Christmas Red & White'].includes(p.effect)
+      (!['Solid', 'Christmas Red & White'].includes(p.effect) && !sceneId(p.effect))
+    )
+      return false;
+    if (
+      sceneId(p.effect) &&
+      (!Number.isInteger(p.scene_speed) || p.scene_speed < 1 || p.scene_speed > 100)
     )
       return false;
     if (

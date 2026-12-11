@@ -2,10 +2,11 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import type { CardConfig, HomeAssistant, LightAction, PresetAction } from '../types';
 import { lightModel } from '../domain/light-state';
 import { savedPresets } from '../domain/saved-presets';
+import type { ControlTab } from '../components/hello-fairy-controls';
 import '../components/hello-fairy-controls';
 import '../components/saved-presets';
 
-export const CARD_VERSION = '0.3.0';
+export const CARD_VERSION = '0.4.0';
 
 /** HA-specific wrapper. Device communication remains in the Python integration. */
 export class HelloFairyCard extends LitElement {
@@ -15,6 +16,7 @@ export class HelloFairyCard extends LitElement {
     _pending: { state: true },
     _clientError: { state: true },
     _failedAction: { state: true },
+    _tab: { state: true },
   };
   declare hass?: HomeAssistant;
   declare private _config?: CardConfig;
@@ -22,6 +24,7 @@ export class HelloFairyCard extends LitElement {
   declare private _clientError: string | null;
   declare private _failedAction: LightAction | null;
   private _sequence = 0;
+  declare private _tab?: ControlTab;
   static styles = css`
     :host {
       display: block;
@@ -43,6 +46,7 @@ export class HelloFairyCard extends LitElement {
       this._pending = false;
       this._clientError = null;
       this._failedAction = null;
+      this._tab = 'colors';
     }
     this._config = { ...config };
   }
@@ -105,10 +109,22 @@ export class HelloFairyCard extends LitElement {
             : 'Schedule unavailable',
       );
     const friendlyName = entity?.attributes.friendly_name;
+    const canSave =
+      !model.blocked &&
+      model.state !== 'unknown' &&
+      !model.error &&
+      !this._pending &&
+      model.lastCommand?.result !== 'pending';
     return html`<ha-card
       ><hf-light-controls
         .name=${this._config.name || (typeof friendlyName === 'string' ? friendlyName : 'Hello Fairy')}
         .model=${model}
+        .tab=${this._tab || 'colors'}
+        .entityKey=${this._config.entity}
+        .supportsPresets=${Array.isArray(entity?.attributes.saved_presets)}
+        .canSave=${canSave}
+        @tab-selected=${(event: CustomEvent<ControlTab>) => (this._tab = event.detail)}
+        @save-current=${() => this.renderRoot.querySelector('hf-saved-presets')?.openSave()}
         .pending=${Boolean(this._pending) || model.lastCommand?.result === 'pending'}
         .error=${this._clientError || model.error}
         .canRetry=${Boolean(this._failedAction)}
@@ -130,10 +146,12 @@ export class HelloFairyCard extends LitElement {
             ? html`<hf-saved-presets
                 slot="saved-presets"
                 .entityKey=${this._config.entity}
+                .compact=${true}
+                .libraryVisible=${this._tab === 'saved'}
                 .presets=${presets}
                 .activeId=${model.error || model.state === 'unknown' ? null : active?.id}
                 .blocked=${model.blocked}
-                .canSave=${!model.blocked && model.state !== 'unknown' && !model.error && !this._pending && model.lastCommand?.result !== 'pending'}
+                .canSave=${canSave}
                 .execute=${(action: PresetAction) => this.hass!.callService('hello_fairy', action.service, { entity_id: this._config!.entity, ...action.data }).then(() => undefined)}
               ></hf-saved-presets>`
             : nothing
@@ -150,7 +168,7 @@ export class HelloFairyCard extends LitElement {
     this._clientError = null;
     this._failedAction = null;
     try {
-      await this.hass.callService('light', action.service, {
+      await this.hass.callService(action.domain || 'light', action.service, {
         entity_id: this._config.entity,
         ...action.data,
       });

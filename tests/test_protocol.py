@@ -17,6 +17,12 @@ Controller = importlib.import_module(f"{pkg.__name__}.controller").Controller
 
 
 class PacketTests(unittest.TestCase):
+    def test_captured_scene_speed_and_playback(self):
+        for speed, frame in [(1, "AA 0C 01 01 B8"), (53, "AA 0C 01 35 EC"), (99, "AA 0C 01 63 1A")]:
+            self.assertEqual(protocol.scene_speed(speed), bytes.fromhex(frame))
+        self.assertEqual(protocol.playback(True), bytes.fromhex("AA 11 01 01 BB"))
+        self.assertEqual(protocol.playback(False), bytes.fromhex("AA 11 01 00 BB"))
+
     def test_all_captured_house_presets(self):
         fixtures = json.loads((ROOT / "tests/fixtures/house.json").read_text())
         self.assertEqual(len(fixtures), 58)

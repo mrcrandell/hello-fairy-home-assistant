@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Hello Fairy — original scene previews</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+        color: light-dark(#24272b, #e3e9f0);
+        background: light-dark(#f6f7f9, #11171e);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0 0 8px;
+        font-weight: 500;
+      }
+      p {
+        line-height: 1.6;
+      }
+      header {
+        margin-bottom: 24px;
+      }
+      .controls {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 18px 0;
+      }
+      .controls label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+      }
+      input {
+        accent-color: #009cbd;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 14px;
+      }
+      .scene {
+        border: 1px solid light-dark(#dce1e7, #3e4a58);
+        border-radius: 12px;
+        background: light-dark(#fff, #202a35);
+        padding: 10px;
+        color: inherit;
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+        min-width: 0;
+      }
+      .scene[aria-pressed='true'] {
+        outline: 2px solid #009cbd;
+        outline-offset: 2px;
+      }
+      .scene strong {
+        display: block;
+        font-weight: 500;
+        margin-top: 10px;
+        font-size: 14px;
+      }
+      .scene span {
+        display: block;
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 4px;
+        color: light-dark(#57616d, #b7c4d1);
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+      }
+      #selection {
+        min-height: 28px;
+        font-size: 14px;
+      }
+      footer {
+        margin-top: 24px;
+        font-size: 13px;
+      }
+      @media (max-width: 400px) {
+        main {
+          padding: 16px;
+        }
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Original scene previews</h1>
+        <p>
+          All 58 House scenes, illustrated with our own light-string graphics.<br />Draft
+          approximations of the app previews. Timing and some direction differences need further
+          comparison.
+        </p>
+        <div class="controls">
+          <label><input type="checkbox" id="animate" checked />Animate previews</label
+          ><label
+            >Preview speed <input type="range" id="speed" min="1" max="100" value="54" /><output
+              id="speed-value"
+              >54%</output
+            ></label
+          >
+        </div>
+        <p id="selection" aria-live="polite">
+          Preview only · Selecting a scene does not control the lights.
+        </p>
+      </header>
+      <div class="grid" id="catalog"></div>
+      <footer>
+        Rendering pauses offscreen and respects reduced motion. Names describe observations; they
+        are not vendor effect names.
+      </footer>
+    </main>
+    <script type="module" src="/scene-preview-playground.ts"></script>
+  </body>
+</html>

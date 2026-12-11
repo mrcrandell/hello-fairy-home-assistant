@@ -7,13 +7,14 @@ Experimental, local Bluetooth control for Hello Fairy / SSLight light strings.
 ## Current foundation
 
 - Independent command encoders for power, static HS color, numbered effects, brightness and individual bulbs.
-- One experimental HA light with Solid and Christmas Red & White effects.
+- One experimental HA light with Solid, Christmas Red & White, and 58 numbered app scenes.
+- Scene speed, pause/resume, animated thumbnails and named scene presets. See [app scene controls](docs/app-scenes.md).
 - Last successful power, brightness, color and pattern are persisted independently of HA’s off-state attributes. Startup restores assumed state without sending hardware commands.
 - Brightness-only changes preserve the Christmas pattern.
 - Serialized Bluetooth transactions; newer requests supersede pending work, including off interrupting uploads.
 - Golden packet fixtures and simulated transport tests.
 - Optional Lit/TypeScript dashboard card with common color swatches, pattern
-  selection, brightness, custom colors, and command error feedback.
+  selection, brightness, custom colors, and command error feedback. Colors, Scenes and Saved tabs keep labels beside the selected status.
 - Shared, persistent named color/pattern presets with save, rename, replace, apply and delete actions. See [saved presets](docs/saved-presets.md).
 - Command timing, outcomes and preserved HA request context, with ten recent
   outcomes and a redacted diagnostics download. See [reliability and diagnostics](docs/reliability.md).

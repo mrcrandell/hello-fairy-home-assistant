@@ -2,6 +2,8 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { PresetAction, SavedPreset } from '../types';
 import { hsToHex } from '../domain/colors';
+import { sceneId } from '../domain/scene-previews';
+import './scene-thumbnail';
 
 type Mode = 'save' | 'manage' | 'rename' | 'replace' | 'delete' | null;
 
@@ -20,6 +22,8 @@ export class SavedPresets extends LitElement {
     _busy: { state: true },
     _error: { state: true },
     _message: { state: true },
+    compact: { type: Boolean, reflect: true },
+    libraryVisible: { type: Boolean },
   };
   declare presets: SavedPreset[];
   declare activeId?: string | null;
@@ -33,6 +37,8 @@ export class SavedPresets extends LitElement {
   declare private _busy: boolean;
   declare private _error: string;
   declare private _message: string;
+  declare compact: boolean;
+  declare libraryVisible: boolean;
   private _editing: SavedPreset | null = null;
   private _sequence = 0;
   private _returnFocus: HTMLElement | null = null;
@@ -45,6 +51,11 @@ export class SavedPresets extends LitElement {
     this._busy = false;
     this._error = '';
     this._message = '';
+    this.compact = false;
+    this.libraryVisible = true;
+  }
+  openSave() {
+    if (this.canSave && !this._busy && !this.blocked) this._open('save');
   }
 
   static styles = css`
@@ -53,6 +64,53 @@ export class SavedPresets extends LitElement {
       margin: 20px 0;
       color: var(--primary-text-color, #212121);
       font: inherit;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    :host([compact]) {
+      margin: 0;
+    }
+    .compact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .row.compact {
+      position: relative;
+      display: block;
+      padding: 4px;
+      border: 2px solid transparent;
+      border-radius: 11px;
+      background: var(--secondary-background-color, #eef1f4);
+      min-width: 0;
+    }
+    .row.compact.selected {
+      border-color: var(--primary-color, #03a9f4);
+    }
+    .compact .apply {
+      display: block;
+      width: 100%;
+      padding: 0;
+      min-height: 60px;
+    }
+    .compact .preview {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 2.2;
+      border-radius: 6px;
+    }
+    .compact .menu {
+      display: block;
+      margin-left: auto;
+      margin-top: 2px;
+      padding: 0;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--card-background-color, #fff) 85%, transparent);
+      color: var(--primary-text-color, #212121);
     }
     * {
       box-sizing: border-box;
@@ -420,51 +478,70 @@ export class SavedPresets extends LitElement {
     >`;
   }
   protected render() {
-    return html`<div class="heading">
-        <h3>Saved presets</h3>
-        <button
-          class="text-button save"
-          ?disabled=${!this.canSave || this._busy}
-          @click=${() => this._open('save')}
-        >
-          ＋ Save current
-        </button>
+    return html`<div ?hidden=${!this.libraryVisible}>
+        <div class="heading" ?hidden=${this.compact}>
+          <h3>Saved presets</h3>
+          <button
+            class="text-button save"
+            ?disabled=${!this.canSave || this._busy}
+            @click=${() => this._open('save')}
+          >
+            ＋ Save current
+          </button>
+        </div>
+        ${
+          !this.presets.length
+            ? html`<p class="empty">Save a color or pattern to use it again.</p>`
+            : html`<div class=${this.compact ? 'compact-grid' : 'list'}>
+                ${this.presets.map(
+                  (p) =>
+                    html`<div
+                      class=${`row ${this.compact ? 'compact' : ''} ${p.id === this.activeId ? 'selected' : ''}`}
+                    >
+                      <button
+                        class="apply"
+                        aria-label=${`Apply ${p.name}`}
+                        title=${`${p.name} · ${sceneId(p.effect) ? p.effect + ' · Speed ' + p.scene_speed + '%' : p.effect} · ${p.brightness == null ? 'Keeps brightness' : Math.round((p.brightness / 255) * 100) + '%'}`}
+                        aria-pressed=${String(p.id === this.activeId)}
+                        ?disabled=${this.blocked || this._busy}
+                        @click=${() => void this._run({ service: 'apply_preset', data: { preset_id: p.id } }, 'Preset applied')}
+                      >
+                        ${
+                          sceneId(p.effect)
+                            ? html`<hf-scene-thumbnail
+                                .scene=${sceneId(p.effect)!}
+                                .speed=${p.scene_speed ?? 54}
+                              ></hf-scene-thumbnail>`
+                            : html`<span
+                                class="preview"
+                                style=${`--preview:${p.effect !== 'Solid' ? 'repeating-linear-gradient(120deg,#df2638 0 8px,#fafafa 8px 16px)' : hsToHex(p.hs_color || [0, 0])}`}
+                              ></span>`
+                        }
+                        ${
+                          !this.compact
+                            ? html`<span
+                                ><span class="name">${p.name}</span
+                                ><span class="meta"
+                                  >${sceneId(p.effect) ? p.effect + ' · Speed ' + p.scene_speed + '%' : p.effect === 'Solid' ? 'Color' : 'Pattern'}
+                                  ·
+                                  ${p.brightness == null ? 'Keeps brightness' : Math.round((p.brightness / 255) * 100) + '%'}</span
+                                ></span
+                              >`
+                            : nothing
+                        }</button
+                      ><button
+                        class="menu"
+                        aria-label=${`Manage ${p.name}`}
+                        ?disabled=${this.blocked || this._busy}
+                        @click=${() => this._open('manage', p)}
+                      >
+                        •••
+                      </button>
+                    </div>`,
+                )}
+              </div>`
+        }
       </div>
-      ${
-        !this.presets.length
-          ? html`<p class="empty">Save a color or pattern to use it again.</p>`
-          : this.presets.map(
-              (p) =>
-                html`<div class=${`row ${p.id === this.activeId ? 'selected' : ''}`}>
-                  <button
-                    class="apply"
-                    aria-label=${`Apply ${p.name}`}
-                    aria-pressed=${String(p.id === this.activeId)}
-                    ?disabled=${this.blocked || this._busy}
-                    @click=${() => void this._run({ service: 'apply_preset', data: { preset_id: p.id } }, 'Preset applied')}
-                  >
-                    <span
-                      class="preview"
-                      style=${`--preview:${p.effect !== 'Solid' ? 'repeating-linear-gradient(120deg,#df2638 0 8px,#fafafa 8px 16px)' : hsToHex(p.hs_color || [0, 0])}`}
-                    ></span>
-                    <span
-                      ><span class="name">${p.name}</span
-                      ><span class="meta"
-                        >${p.effect === 'Solid' ? 'Color' : 'Pattern'} ·
-                        ${p.brightness == null ? 'Keeps brightness' : Math.round((p.brightness / 255) * 100) + '%'}</span
-                      ></span
-                    ></button
-                  ><button
-                    class="menu"
-                    aria-label=${`Manage ${p.name}`}
-                    ?disabled=${this.blocked || this._busy}
-                    @click=${() => this._open('manage', p)}
-                  >
-                    •••
-                  </button>
-                </div>`,
-            )
-      }
       <p class="message" role="status" aria-live="polite">${this._message}</p>
       ${this._error && !this._mode ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
       ${this._mode ? this._dialog() : nothing}`;

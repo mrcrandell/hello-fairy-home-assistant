@@ -1,5 +1,11 @@
 # Saved presets
 
+Version 0.4.0 extends the same library with the 58 numbered app scenes and their
+speed settings. The card now uses Colors, Scenes and Saved tabs; Save current is
+available from each. See [app scene controls](app-scenes.md) for the actions,
+restoration rules and downgrade limitation. The existing color and pattern actions
+below retain their behavior.
+
 Version 0.3.0 adds a shared preset library for each Hello Fairy light. Install the
 integration, restart HA, and update the dashboard resource URL to
 `/hello_fairy_static/hello-fairy-card.js?v=0.3.0`, then refresh clients.

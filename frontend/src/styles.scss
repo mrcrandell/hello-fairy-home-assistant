@@ -207,3 +207,72 @@ svg {
   fill: currentColor;
   flex-shrink: 0;
 }
+
+.selection-description {
+  color: var(--hf-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--hf-line);
+  margin-bottom: 20px;
+}
+.tab {
+  flex: 1;
+  min-height: 44px;
+  padding: 12px 5px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--hf-muted);
+  font-size: 14px;
+}
+.tab[aria-selected='true'] {
+  color: var(--hf-accent);
+  border-bottom-color: var(--hf-accent);
+  font-weight: 500;
+}
+.levels {
+  display: flex;
+  gap: 20px;
+}
+.levels > div {
+  flex: 1;
+  min-width: 0;
+}
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.panel-actions:empty {
+  display: none;
+}
+.scene-pause {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--hf-line);
+  border-radius: 9px;
+  background: transparent;
+}
+.save-current {
+  min-height: 44px;
+  padding: 6px 0;
+  margin-left: auto;
+  border: 0;
+  color: var(--hf-accent);
+  background: transparent;
+  font-size: 14px;
+}
+.scene-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--hf-muted);
+  margin: 4px 0 0;
+}

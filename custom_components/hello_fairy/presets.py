@@ -10,7 +10,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 from homeassistant.util.json import SerializationError
 
-from .const import DOMAIN, EFFECT_CHRISTMAS
+from .const import DOMAIN, EFFECT_CHRISTMAS, DEFAULT_SCENE_SPEED, scene_number
 
 MAX_PRESETS = 100
 
@@ -39,9 +39,14 @@ def validate_settings(settings):
     """Only expose known protocol capabilities, never arbitrary packets."""
     if not isinstance(settings, dict):
         raise ServiceValidationError("Invalid preset settings")
-    if settings.get("effect") not in ("Solid", EFFECT_CHRISTMAS):
+    if settings.get("effect") not in ("Solid", EFFECT_CHRISTMAS) and not scene_number(settings.get("effect")):
         raise ServiceValidationError("Unsupported preset pattern")
     value = {"effect": settings["effect"]}
+    if scene_number(value["effect"]):
+        speed = settings.get("scene_speed", DEFAULT_SCENE_SPEED)
+        if type(speed) is not int or not 1 <= speed <= 100:
+            raise ServiceValidationError("Scene speed must be between 1 and 100")
+        value["scene_speed"] = speed
     if value["effect"] == "Solid":
         hs = settings.get("hs_color")
         if (not isinstance(hs, (list, tuple)) or len(hs) != 2

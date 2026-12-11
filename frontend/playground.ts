@@ -1,6 +1,7 @@
 import './src/ha/hello-fairy-card';
 import type { HassEntity, HomeAssistant, HsColor, SavedPreset } from './src/types';
 import { COLOR_PRESETS } from './src/domain/presets';
+import { SCENE_PREVIEWS, sceneId, sceneEffect } from './src/domain/scene-previews';
 
 // HA supplies this element in production. The playground supplies only its frame.
 if (!customElements.get('ha-card'))
@@ -23,7 +24,9 @@ const saved = {
   on: true,
   brightness: 255,
   hs_color: [0, 0] as HsColor,
-  effect: 'Christmas Red & White',
+  effect: 'Scene 23',
+  scene_speed: 54,
+  scene_paused: false,
 };
 let error: string | null = null;
 let missing = false;
@@ -35,8 +38,9 @@ let presets: SavedPreset[] = [
     brightness: 255,
   },
   { id: 'demo-blue', name: 'Evening blue', effect: 'Solid', hs_color: [220, 55] },
+  { id: 'demo-scene', name: 'Rainbow evening', effect: 'Scene 23', scene_speed: 54 },
 ];
-let selected: string | null = 'demo-christmas';
+let selected: string | null = 'demo-scene';
 
 function update() {
   const state = scenario.value;
@@ -46,7 +50,14 @@ function update() {
       effect: state === 'on' ? saved.effect : null,
       brightness: state === 'on' ? saved.brightness : null,
       hs_color: state === 'on' ? saved.hs_color : null,
-      effect_list: ['Solid', 'Christmas Red & White'],
+      effect_list: [
+        'Solid',
+        'Christmas Red & White',
+        ...SCENE_PREVIEWS.map((s) => sceneEffect(s.id)),
+      ],
+      scene_id: sceneId(saved.effect),
+      scene_speed: sceneId(saved.effect) ? saved.scene_speed : null,
+      scene_paused: sceneId(saved.effect) ? saved.scene_paused : false,
       remembered_state: { ...saved },
       last_command_error: error,
       saved_presets: presets.map((p) => ({ ...p })),
@@ -67,7 +78,10 @@ function update() {
       );
       if (failNext.checked) {
         failNext.checked = false;
-        if (domain === 'hello_fairy' && service !== 'apply_preset')
+        if (
+          domain === 'hello_fairy' &&
+          ['save_preset', 'rename_preset', 'replace_preset', 'delete_preset'].includes(service)
+        )
           throw new Error('Simulated preset storage failure');
         error = 'Simulated connection failure';
         scenario.value = 'unknown';
@@ -75,10 +89,25 @@ function update() {
         throw new Error(error);
       }
       error = null;
+      if (domain === 'hello_fairy' && ['set_scene_speed', 'pause_scene'].includes(service)) {
+        if (!sceneId(saved.effect)) throw new Error('Select an app scene first');
+        if (service === 'set_scene_speed') {
+          saved.scene_speed = Number(data.speed);
+          saved.on = true;
+          scenario.value = 'on';
+          selected = null;
+        } else {
+          if (!saved.on) throw new Error('Scene must be on');
+          saved.scene_paused = data.paused === true;
+        }
+        update();
+        return;
+      }
       if (domain === 'hello_fairy') {
         const preset = presets.find((p) => p.id === data.preset_id);
         const capture = () => ({
           effect: saved.effect as SavedPreset['effect'],
+          ...(sceneId(saved.effect) ? { scene_speed: saved.scene_speed } : {}),
           ...(saved.effect === 'Solid' ? { hs_color: saved.hs_color } : {}),
           ...(data.include_brightness !== false ? { brightness: saved.brightness } : {}),
         });
@@ -105,6 +134,8 @@ function update() {
             saved.effect = preset.effect;
             if (preset.hs_color) saved.hs_color = preset.hs_color;
             if (preset.brightness != null) saved.brightness = preset.brightness;
+            if (preset.scene_speed != null) saved.scene_speed = preset.scene_speed;
+            saved.scene_paused = false;
             selected = preset.id;
             scenario.value = 'on';
           }
@@ -114,6 +145,8 @@ function update() {
       }
       selected = null;
       saved.on = service !== 'turn_off';
+      if (!saved.on || typeof data.effect === 'string' || Array.isArray(data.hs_color))
+        saved.scene_paused = false;
       if (Array.isArray(data.hs_color)) {
         saved.hs_color = data.hs_color as unknown as HsColor;
         saved.effect = 'Solid';

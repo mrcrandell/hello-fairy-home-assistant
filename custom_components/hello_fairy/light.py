@@ -9,7 +9,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import protocol
 from .commands import CommandJournal
-from .const import DOMAIN, EFFECT_CHRISTMAS
+from .const import DOMAIN, EFFECT_CHRISTMAS, SCENE_EFFECTS, DEFAULT_SCENE_SPEED, scene_number
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -23,7 +23,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     _attr_assumed_state = True
     _attr_supported_color_modes = {ColorMode.HS}
     _attr_supported_features = LightEntityFeature.EFFECT
-    _attr_effect_list = ["Solid", EFFECT_CHRISTMAS]
+    _attr_effect_list = ["Solid", EFFECT_CHRISTMAS, *SCENE_EFFECTS]
     _attr_is_on = False
     _attr_brightness = 255
     _attr_hs_color = (0, 0)
@@ -38,6 +38,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         self._last_command_error = None
         self._journal = CommandJournal()
         self._needs_full_upload = True
+        self._scene_speed = DEFAULT_SCENE_SPEED
+        self._scene_paused = False
         self._remember()
         self._attr_unique_id = f"{entry.unique_id}_light"
         self._attr_device_info = {
@@ -49,6 +51,9 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     def extra_state_attributes(self):
         # HA omits normal effect/color/brightness attributes while off.
         return {"remembered_state": self._remembered,
+                "scene_id": scene_number(self.effect),
+                "scene_speed": self._scene_speed if scene_number(self.effect) else None,
+                "scene_paused": self._scene_paused if scene_number(self.effect) else False,
                 "saved_presets": self._presets.items() if self._presets else [],
                 "active_preset_id": self._active_preset_id(),
                 "last_command_error": self._last_command_error,
@@ -71,6 +76,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
                 continue
             if "brightness" in preset and preset["brightness"] != self.brightness:
                 continue
+            if scene_number(preset["effect"]) and preset["scene_speed"] != self._scene_speed:
+                continue
             if preset["effect"] == "Solid" and tuple(preset["hs_color"]) != tuple(self.hs_color):
                 continue
             return preset["id"]
@@ -82,6 +89,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         settings = {"effect": self.effect}
         if self.effect == "Solid":
             settings["hs_color"] = list(self.hs_color)
+        elif scene_number(self.effect):
+            settings["scene_speed"] = self._scene_speed
         if include_brightness:
             settings["brightness"] = self.brightness
         return settings
@@ -107,13 +116,39 @@ class HelloFairyLight(LightEntity, RestoreEntity):
     async def async_apply_preset(self, preset_id):
         preset = self._presets.get(preset_id)
         settings = {k: v for k, v in preset.items() if k in ("effect", "hs_color", "brightness")}
+        if "scene_speed" in preset:
+            settings["_scene_speed"] = preset["scene_speed"]
         await self.async_turn_on(**settings, _preset_id=preset_id)
+
+    async def async_set_scene_speed(self, speed):
+        if not scene_number(self.effect):
+            raise ServiceValidationError("Select an app scene before changing scene speed")
+        protocol.bounded(speed, 1, 100)
+        await self.async_turn_on(_scene_speed=speed)
+
+    async def async_pause_scene(self, paused):
+        if not scene_number(self.effect) or not self.is_on:
+            raise ServiceValidationError("An app scene must be on before pausing or resuming")
+        if self._journal.latest and self._journal.latest["result"] == "pending":
+            raise ServiceValidationError("Wait for the pending command before pausing or resuming")
+        commands = (protocol.playback(paused),)
+        completed, context = await self._execute(
+            "pause_scene", {"paused": paused, "effect": self.effect},
+            lambda: self._controller.send(commands),
+        )
+        if completed:
+            self._last_command_error = None
+            self._scene_paused = paused
+            self._remember()
+            self._publish(context)
 
     def _remember(self):
         self._remembered = {
             "on": bool(self._attr_is_on), "brightness": self._attr_brightness,
             "hs_color": list(self._attr_hs_color), "effect": self._attr_effect,
         }
+        if scene_number(self.effect):
+            self._remembered.update(scene_speed=self._scene_speed, scene_paused=self._scene_paused)
 
     def _command_failed(self, err):
         self._last_command_error = str(err) or type(err).__name__
@@ -143,6 +178,9 @@ class HelloFairyLight(LightEntity, RestoreEntity):
                 self._attr_hs_color = hs
                 self._attr_effect = saved["effect"] if saved["effect"] in self.effect_list else "Solid"
                 self._attr_is_on = bool(saved["on"])
+                speed = saved.get("scene_speed", DEFAULT_SCENE_SPEED)
+                self._scene_speed = speed if type(speed) is int and 1 <= speed <= 100 else DEFAULT_SCENE_SPEED
+                self._scene_paused = saved.get("scene_paused") is True and bool(saved["on"]) and bool(scene_number(self.effect))
             except (KeyError, TypeError, ValueError):
                 pass
             interrupted = self._journal.latest and self._journal.latest.get("result") == "interrupted"
@@ -165,7 +203,25 @@ class HelloFairyLight(LightEntity, RestoreEntity):
         level = kwargs.get(ATTR_BRIGHTNESS, self.brightness)
         hs = kwargs.get(ATTR_HS_COLOR, self.hs_color)
         percent = round(level * 100 / 255)
-        if effect == EFFECT_CHRISTMAS:
+        speed = kwargs.get("_scene_speed", self._scene_speed)
+        paused = False
+        scene_id = scene_number(effect)
+        if scene_id:
+            protocol.bounded(speed, 1, 100)
+            adjusting = (self.is_on and self.effect == effect and not self._needs_full_upload
+                         and ATTR_EFFECT not in kwargs and (ATTR_BRIGHTNESS in kwargs or "_scene_speed" in kwargs))
+            if adjusting:
+                commands = (() if ATTR_BRIGHTNESS not in kwargs else (protocol.brightness(percent),))
+                if "_scene_speed" in kwargs:
+                    commands += (protocol.scene_speed(speed),)
+                paused = self._scene_paused
+            else:
+                paused = bool(self._scene_paused and self.effect == effect and ATTR_EFFECT not in kwargs
+                              and (ATTR_BRIGHTNESS in kwargs or "_scene_speed" in kwargs))
+                commands = (protocol.power(True), protocol.scene(scene_id, round(level * 1000 / 255), speed),
+                            protocol.playback(paused))
+                self._needs_full_upload = True
+        elif effect == EFFECT_CHRISTMAS:
             commands = ((protocol.brightness(percent),) if self.is_on and self.effect == effect
                         and ATTR_EFFECT not in kwargs and not self._needs_full_upload
                         else protocol.CHRISTMAS.commands(percent))
@@ -177,6 +233,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
                 round(hs[0]), round(hs[1] * 10), round(level * 1000 / 255)))
         completed, context = await self._execute(
             "turn_on", {"brightness": level, "hs_color": list(hs), "effect": effect,
+                        **({"scene_id": scene_id, "scene_speed": speed} if scene_id else {}),
                         **({"preset_id": kwargs["_preset_id"]} if "_preset_id" in kwargs else {})},
             lambda: self._controller.send(commands),
         )
@@ -189,6 +246,8 @@ class HelloFairyLight(LightEntity, RestoreEntity):
             self._attr_brightness = level
             self._attr_hs_color = hs
             self._attr_effect = effect
+            self._scene_speed = speed
+            self._scene_paused = paused
             self._attr_color_mode = ColorMode.BRIGHTNESS if effect != "Solid" else ColorMode.HS
             self._remember()
             self._publish(context)
@@ -199,6 +258,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
             self._last_command_error = None
             self._needs_full_upload = True
             self._attr_is_on = False
+            self._scene_paused = False
             self._remember()
             self._publish(context)
 
