@@ -1,4 +1,4 @@
-# DIY patterns — 0.5.0
+# DIY patterns — 0.5.1
 
 Create and edit 50-bulb patterns from the **Saved** tab. **Scenes** continues to
 show the 58 numbered House presets; a DIY upload is a different command family.
@@ -95,7 +95,7 @@ checks cover create/edit/duplicate, multi-color painting, previews, failed saves
 the original scene catalog, and a 320px layout. Bluetooth is mocked in tests.
 
 Install the complete runtime, check HA configuration, restart Core, and update
-the existing resource URL to `/hello_fairy_static/hello-fairy-card.js?v=0.5.0`.
+the existing resource URL to `/hello_fairy_static/hello-fairy-card.js?v=0.5.1`.
 Take a private backup first. Existing color/app-scene presets keep their IDs.
 **Downgrading to 0.4.0 with DIY presets in the library is unsupported**: its older
 validator rejects them. Keep the previous runtime and pre-upgrade library backup.

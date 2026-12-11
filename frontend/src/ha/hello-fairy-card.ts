@@ -1,3 +1,4 @@
+import { errorMessage } from '../domain/errors';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import type { CardConfig, HomeAssistant, LightAction, PresetAction, SavedPreset } from '../types';
 import { lightModel } from '../domain/light-state';
@@ -8,7 +9,7 @@ import '../components/saved-presets';
 import '../components/pattern-editor';
 import { isPattern } from '../domain/patterns';
 
-export const CARD_VERSION = '0.5.0';
+export const CARD_VERSION = '0.5.1';
 
 /** HA-specific wrapper. Device communication remains in the Python integration. */
 export class HelloFairyCard extends LitElement {
@@ -233,7 +234,7 @@ export class HelloFairyCard extends LitElement {
       });
     } catch (error: unknown) {
       if (sequence !== this._sequence) return;
-      this._clientError = error instanceof Error ? error.message : String(error);
+      this._clientError = errorMessage(error);
       this._failedAction = structuredClone(action);
     } finally {
       if (sequence === this._sequence) this._pending = false;

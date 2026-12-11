@@ -83,7 +83,7 @@ class RestorationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(controller.send.call_args.args[0], protocol.CHRISTMAS.commands(25))
         self.assertIsNone(light.extra_state_attributes['last_command_error'])
         controller.off.side_effect = TimeoutError()
-        with self.assertRaises(HAError): await light.async_turn_off()
+        with self.assertRaisesRegex(HAError, 'command failed: TimeoutError'): await light.async_turn_off()
         self.assertIsNone(light.is_on)
         self.assertTrue(light.extra_state_attributes['remembered_state']['on'])
 

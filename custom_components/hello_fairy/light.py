@@ -330,7 +330,7 @@ class HelloFairyLight(LightEntity, RestoreEntity):
                 self._command_failed(err)
                 self._publish(context)
             # Older errors still reach their caller, but cannot overwrite new state.
-            raise HomeAssistantError(f"Hello Fairy {action} command failed: {err}") from err
+            raise HomeAssistantError(f"Hello Fairy {action} command failed: {str(err) or type(err).__name__}") from err
         current = self._journal.latest is record
         self._journal.finish(record, "completed" if completed and current else "superseded")
         if current and not completed:

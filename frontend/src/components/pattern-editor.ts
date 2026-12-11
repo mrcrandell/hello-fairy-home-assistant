@@ -1,3 +1,4 @@
+import { errorMessage } from '../domain/errors';
 import { LitElement, css, html, type PropertyValues } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { DiyPattern, PresetAction, SavedPreset } from '../types';
@@ -271,6 +272,13 @@ export class PatternEditor extends LitElement {
       }
     }
   `;
+  protected updated() {
+    // Options are created during rendering. Set the value after they exist;
+    // binding the select value before its children leaves the first option shown.
+    const playback = this.renderRoot.querySelector<HTMLSelectElement>('#pattern-motion');
+    if (playback) playback.value = this._draft.pattern.motion;
+  }
+
   protected willUpdate(changes: PropertyValues) {
     if (changes.has('entityKey') || changes.has('preset') || changes.has('duplicate')) {
       this._sequence++;
@@ -381,8 +389,7 @@ export class PatternEditor extends LitElement {
       if (sequence === this._sequence)
         this.dispatchEvent(new CustomEvent('editor-saved', { bubbles: true, composed: true }));
     } catch (error) {
-      if (sequence === this._sequence)
-        this._error = error instanceof Error ? error.message : 'Could not save pattern';
+      if (sequence === this._sequence) this._error = errorMessage(error, 'Could not save pattern');
     } finally {
       if (sequence === this._sequence) this._busy = false;
     }
@@ -521,7 +528,6 @@ export class PatternEditor extends LitElement {
         <label class="field" for="pattern-motion"
           >Playback<select
             id="pattern-motion"
-            .value=${live(p.motion)}
             ?disabled=${disabled}
             @change=${(e: Event) =>
               this._change((v) => {

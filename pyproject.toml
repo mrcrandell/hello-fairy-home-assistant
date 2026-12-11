@@ -1,6 +1,6 @@
 [project]
 name = "hello-fairy-home-assistant"
-version = "0.5.0.dev0"
+version = "0.5.1.dev0"
 description = "Experimental local Bluetooth integration for Hello Fairy lights"
 requires-python = ">=3.12"
 

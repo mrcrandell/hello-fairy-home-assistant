@@ -140,6 +140,16 @@ describe('HA card integration boundary', () => {
       ['light', 'turn_on', { entity_id: ENTITY, hs_color: [0, 100], brightness: 255 }],
     ]);
   });
+  it('shows plain Home Assistant WebSocket error messages', async () => {
+    const { card, hass, query } = await makeCard();
+    hass.callService = async () => {
+      throw { code: 'home_assistant_error', message: 'Bluetooth timed out' };
+    };
+    query('[data-preset=blue]').click();
+    await settle(card);
+    expect(query('.error').textContent).toContain('Bluetooth timed out');
+    expect(query('.error').textContent).not.toContain('[object Object]');
+  });
   it('shows command errors and retries the same failed request', async () => {
     const { card, hass, query, calls } = await makeCard();
     hass.callService = async (...args) => {

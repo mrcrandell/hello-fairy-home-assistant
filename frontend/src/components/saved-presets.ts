@@ -1,3 +1,4 @@
+import { errorMessage } from '../domain/errors';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { PresetAction, SavedPreset } from '../types';
@@ -341,8 +342,7 @@ export class SavedPresets extends LitElement {
       this.shadowRoot?.querySelector('dialog')?.close();
       this._returnFocus?.focus();
     } catch (error) {
-      if (sequence === this._sequence)
-        this._error = error instanceof Error ? error.message : String(error);
+      if (sequence === this._sequence) this._error = errorMessage(error);
     } finally {
       if (sequence === this._sequence) this._busy = false;
     }

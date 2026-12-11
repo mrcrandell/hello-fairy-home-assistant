@@ -111,6 +111,17 @@ describe('DIY data and palette', () => {
 });
 
 describe('shared create and edit editor', () => {
+  it('opens every saved motion with the matching selected option for edit and duplicate', async () => {
+    for (const motion of Object.keys(MOTIONS)) {
+      for (const duplicate of [false, true]) {
+        const p = saved();
+        p.pattern!.motion = motion as DiyPattern['motion'];
+        const { editor, q } = await make(p, duplicate);
+        expect(q<HTMLSelectElement>('#pattern-motion').value).toBe(motion);
+        editor.remove();
+      }
+    }
+  });
   it('paints multiple custom colors, fills, undoes/redoes and only saves on explicit action', async () => {
     const { q, input, button, execute } = await make();
     expect(q('.bulbs').querySelectorAll('button')).toHaveLength(50);
