@@ -258,9 +258,14 @@ checking and all 19 installed file hashes matched it.
 The subsequent Core restart preserved the exact remembered settings, library
 and last command without issuing a startup write. The enabled nightly schedule
 and clean household working tree were verified again afterward.
-The final post-patch native Chrome check could not run because computer use
-reported `cgWindowNotFound`; the corrected selection is covered by automated
-checks, but its final live-browser visual confirmation remains pending.
+After Chrome became accessible again, a hard refresh loaded the patched card.
+Both Edit pattern and Duplicate pattern correctly displayed Cycle right at 40%
+for the saved four-color example. The duplicate form suggested a new name and
+retained the original palette and bulb arrangement. Local preview play/pause
+worked, and both forms were cancelled without saving. A final internal API check
+confirmed unchanged remembered settings, preset library and command record: these
+visual checks sent no hardware commands. Christmas Red & White remained on at
+100%, with no command error and the 11 PM automation enabled.
 
 No physical radio outage was induced. Successful GATT writes and HA attributes
 are not independent confirmation of the actual bulb colors or motion. Preview
