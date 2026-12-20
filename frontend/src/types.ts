@@ -18,14 +18,23 @@ export interface HomeAssistant {
 export interface CardConfig {
   type?: string;
   entity: string;
+  backend?: 'hello_fairy' | 'hello_fairy_ble';
+  preset_entity?: string;
+  speed_entity?: string;
   name?: string;
   theme_entity?: string;
   schedule_entity?: string;
   schedule_label?: string;
 }
 export interface LightAction {
-  domain?: 'light' | 'hello_fairy';
-  service: 'turn_on' | 'turn_off' | 'set_scene_speed' | 'set_pattern_speed' | 'pause_scene';
+  domain?: 'light' | 'hello_fairy' | 'hello_fairy_ble';
+  service:
+    | 'turn_on'
+    | 'turn_off'
+    | 'set_scene_speed'
+    | 'set_pattern_speed'
+    | 'pause_scene'
+    | 'recall_preset';
   data: {
     hs_color?: HsColor;
     brightness?: number;
@@ -33,6 +42,7 @@ export interface LightAction {
     effect?: string;
     speed?: number;
     paused?: boolean;
+    preset_id?: string;
   };
 }
 export interface ColorPreset {
@@ -86,6 +96,9 @@ export interface LightModel {
   sceneId?: number | null;
   sceneSpeed?: number;
   scenePaused?: boolean;
+  supportsPause?: boolean;
+  supportsSpeed?: boolean;
+  speedMin?: number;
   supportedScenes?: readonly number[];
   description?: string;
 }

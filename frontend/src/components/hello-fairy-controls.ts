@@ -34,6 +34,7 @@ export class HelloFairyControls extends LitElement {
     tab: { type: String },
     entityKey: { type: String },
     supportsPresets: { type: Boolean },
+    canEditPresets: { type: Boolean },
     canSave: { type: Boolean },
   };
   declare model?: LightModel;
@@ -47,6 +48,7 @@ export class HelloFairyControls extends LitElement {
   declare tab?: ControlTab;
   declare entityKey?: string;
   declare supportsPresets: boolean;
+  declare canEditPresets: boolean;
   declare canSave: boolean;
   static styles = unsafeCSS(styles);
   protected willUpdate(changes: PropertyValues<this>) {
@@ -188,11 +190,11 @@ export class HelloFairyControls extends LitElement {
                 <input
                   id="scene-speed"
                   type="range"
-                  min=${m.pattern ? '0' : '1'}
+                  min=${m.pattern ? '0' : String(m.speedMin ?? 1)}
                   max="100"
                   step="1"
                   .value=${live(String(this._draftSpeed ?? m.pattern?.speed ?? m.sceneSpeed ?? 54))}
-                  ?disabled=${m.blocked || !(m.sceneId || m.pattern) || this.pending}
+                  ?disabled=${m.blocked || m.supportsSpeed === false || !(m.sceneId || m.pattern) || this.pending}
                   @input=${(e: Event) => (this._draftSpeed = Number((e.target as HTMLInputElement).value))}
                   @change=${(e: Event) => {
                     this._draftSpeed = undefined;
@@ -251,8 +253,8 @@ export class HelloFairyControls extends LitElement {
         }
       </section>
       <div class="panel-actions">
-        ${m.sceneId || (m.pattern && m.pattern.motion !== 'still' && m.pattern.speed > 0) ? html`<button class="scene-pause" type="button" ?disabled=${m.blocked || !m.isOn || this.pending || Boolean(this.error) || m.state === 'unknown'} @click=${() => this._intent({ domain: 'hello_fairy', service: 'pause_scene', data: { paused: !m.scenePaused } })}>${m.scenePaused ? 'Resume scene' : 'Pause scene'}</button>` : nothing}
-        ${this.supportsPresets ? html`<button class="save-current" type="button" ?disabled=${!this.canSave} @click=${() => this.dispatchEvent(new CustomEvent('save-current', { bubbles: true, composed: true }))}>＋ Save current</button>` : nothing}
+        ${m.supportsPause !== false && (m.sceneId || (m.pattern && m.pattern.motion !== 'still' && m.pattern.speed > 0)) ? html`<button class="scene-pause" type="button" ?disabled=${m.blocked || !m.isOn || this.pending || Boolean(this.error) || m.state === 'unknown'} @click=${() => this._intent({ domain: 'hello_fairy', service: 'pause_scene', data: { paused: !m.scenePaused } })}>${m.scenePaused ? 'Resume scene' : 'Pause scene'}</button>` : nothing}
+        ${this.supportsPresets && this.canEditPresets !== false ? html`<button class="save-current" type="button" ?disabled=${!this.canSave} @click=${() => this.dispatchEvent(new CustomEvent('save-current', { bubbles: true, composed: true }))}>＋ Save current</button>` : nothing}
       </div>
       <div
         id="panel-saved"

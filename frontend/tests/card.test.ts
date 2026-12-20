@@ -231,3 +231,149 @@ describe('HA card integration boundary', () => {
     expect(detail).toEqual({ entityId: ENTITY });
   });
 });
+
+describe('opt-in candidate card', () => {
+  const config: Partial<CardConfig> = {
+    backend: 'hello_fairy_ble',
+    preset_entity: 'number.preset',
+    speed_entity: 'number.speed',
+  };
+  it('shows four one-click presets without editing and keeps OFF available during recall', async () => {
+    const recalls = [
+      'Christmas Red & White',
+      'Bright white',
+      'Rainbow flow',
+      'Festive four-color stripe',
+    ].map((name, index) => ({ id: `preset-${index}`, name }));
+    const { card, hass, calls, query } = await makeCard(
+      entity('off', {
+        recall_presets_version: 1,
+        recall_presets: recalls,
+      }),
+      config,
+    );
+    expect(calls).toEqual([]);
+    query('#tab-saved').click();
+    await settle(card);
+    const buttons = [...card.shadowRoot!.querySelectorAll<HTMLButtonElement>('[data-recall]')];
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(
+      recalls.map((item) => item.name),
+    );
+    expect(card.shadowRoot!.querySelector('hf-saved-presets')).toBeNull();
+    expect(
+      card
+        .shadowRoot!.querySelector('hf-light-controls')!
+        .shadowRoot!.querySelector('.save-current'),
+    ).toBeNull();
+    let rejectRecall!: (reason: Error) => void;
+    hass.callService = async (...args) => {
+      calls.push(args);
+      if (args[1] === 'recall_preset')
+        await new Promise((_, reject) => {
+          rejectRecall = reject;
+        });
+    };
+    buttons[2]!.click();
+    await settle(card);
+    expect(calls[0]).toEqual([
+      'hello_fairy_ble',
+      'recall_preset',
+      { entity_id: ENTITY, preset_id: 'preset-2' },
+    ]);
+    expect(
+      [...card.shadowRoot!.querySelectorAll<HTMLButtonElement>('[data-recall]')].every(
+        (button) => button.disabled,
+      ),
+    ).toBe(true);
+    expect(query<HTMLButtonElement>('.power').disabled).toBe(false);
+    query('.power').click();
+    await settle(card);
+    expect(calls[1]).toEqual(['light', 'turn_off', { entity_id: ENTITY }]);
+    rejectRecall(new Error('Superseded by OFF'));
+    await settle(card);
+    expect(query('.error').hidden).toBe(true);
+  });
+  it('rejects invalid backend and auxiliary entity configuration', () => {
+    const card = document.createElement('hello-fairy-card');
+    expect(() =>
+      card.setConfig({ entity: ENTITY, backend: 'invalid' } as unknown as CardConfig),
+    ).toThrow('backend');
+    expect(() => card.setConfig({ entity: ENTITY, preset_entity: 'light.other' })).toThrow(
+      'number entity',
+    );
+  });
+  it('updates for external number-only changes and hides unsupported operations', async () => {
+    // Deliberately include original-only attributes to check backend capability isolation.
+    const { card, hass, query, calls } = await makeCard(
+      entity('on', { saved_presets: [] }),
+      config,
+    );
+    card.hass = {
+      ...hass,
+      states: {
+        ...hass.states,
+        'number.preset': { state: '1', attributes: { min: 1, max: 130 } },
+        'number.speed': { state: '54', attributes: { min: 0, max: 100 } },
+      },
+    };
+    await settle(card);
+    query<HTMLButtonElement>('#tab-scenes').click();
+    await settle(card);
+    expect(query('#scene-speed').getAttribute('min')).toBe('0');
+    expect(query<HTMLInputElement>('#scene-speed').value).toBe('54');
+    const controls = card.shadowRoot!.querySelector('hf-light-controls')!;
+    expect(controls.shadowRoot!.querySelector('.scene-pause')).toBeNull();
+    expect(controls.shadowRoot!.querySelector('.save-current')).toBeNull();
+    expect(card.shadowRoot!.querySelector('hf-saved-presets')).toBeNull();
+    expect(query<HTMLButtonElement>('#tab-saved').disabled).toBe(true);
+    card.hass = {
+      ...card.hass!,
+      states: {
+        ...card.hass!.states,
+        'number.speed': { state: '0', attributes: { min: 0, max: 100 } },
+        'number.preset': { state: '23', attributes: { min: 1, max: 130 } },
+      },
+    };
+    await settle(card);
+    expect(query<HTMLInputElement>('#scene-speed').value).toBe('0');
+    expect(query('.status').textContent).toContain('Scene 23');
+    const slider = query<HTMLInputElement>('#scene-speed');
+    slider.value = '30';
+    slider.dispatchEvent(new Event('change'));
+    await settle(card);
+    expect(calls).toEqual([['number', 'set_value', { entity_id: 'number.speed', value: 30 }]]);
+  });
+  it('shows a rejected candidate command and retries the candidate light only', async () => {
+    const { card, hass, query, calls } = await makeCard(entity('on', { effect: null }), config);
+    hass.callService = async () => {
+      throw new Error('Candidate unavailable');
+    };
+    query('[data-preset=blue]').click();
+    await settle(card);
+    expect(query('.error').textContent).toContain('Candidate unavailable');
+    hass.callService = async (...args) => {
+      calls.push(args);
+    };
+    query<HTMLButtonElement>('.retry').click();
+    await settle(card);
+    expect(calls).toEqual([['light', 'turn_on', { entity_id: ENTITY, hs_color: [220, 55] }]]);
+    expect(query('.error').hidden).toBe(true);
+  });
+});
+
+it('clears in-flight command feedback when changing backend on the same light', async () => {
+  const { card, hass, query } = await makeCard(entity('on', { effect: 'Solid' }));
+  let reject!: (error: Error) => void;
+  hass.callService = () =>
+    new Promise((_, fail) => {
+      reject = fail;
+    });
+  query('[data-preset=blue]').click();
+  await settle(card);
+  card.setConfig({ entity: ENTITY, backend: 'hello_fairy_ble' });
+  await settle(card);
+  reject(new Error('Old backend failed'));
+  await settle(card);
+  expect(query('.error').hidden).toBe(true);
+  expect(query('.status').textContent).not.toContain('Sending');
+});

@@ -1,7 +1,7 @@
 import { errorMessage } from '../domain/errors';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import type { CardConfig, HomeAssistant, LightAction, PresetAction, SavedPreset } from '../types';
-import { lightModel } from '../domain/light-state';
+import { backendModel, candidatePresets, sendBackendAction } from './backend-adapter';
 import { savedPresets } from '../domain/saved-presets';
 import type { ControlTab } from '../components/hello-fairy-controls';
 import '../components/hello-fairy-controls';
@@ -39,16 +39,58 @@ export class HelloFairyCard extends LitElement {
     ha-card {
       display: block;
     }
+    .recall-presets {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .recall-presets[hidden] {
+      display: none;
+    }
+    .recall-presets button {
+      min-height: 48px;
+      padding: 10px;
+      border: 1px solid var(--divider-color, #ccc);
+      border-radius: 10px;
+      color: var(--primary-text-color, #212121);
+      background: var(--secondary-background-color, #eef1f4);
+      font: inherit;
+      cursor: pointer;
+    }
+    .recall-presets button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .recall-presets button:focus-visible {
+      outline: 2px solid var(--primary-color, #03a9f4);
+      outline-offset: 2px;
+    }
   `;
 
   setConfig(config: CardConfig) {
     if (typeof config?.entity !== 'string' || !config.entity.startsWith('light.'))
       throw new Error('Choose a light entity');
+    if (
+      config.backend !== undefined &&
+      !['hello_fairy', 'hello_fairy_ble'].includes(config.backend)
+    )
+      throw new Error('Choose a supported backend');
+    for (const key of ['preset_entity', 'speed_entity'] as const) {
+      if (
+        config[key] !== undefined &&
+        (typeof config[key] !== 'string' || !config[key].startsWith('number.'))
+      )
+        throw new Error(`${key} must be a number entity`);
+    }
     for (const key of ['name', 'theme_entity', 'schedule_entity', 'schedule_label'] as const) {
       if (config[key] != null && typeof config[key] !== 'string')
         throw new Error(`${key} must be text`);
     }
-    if (this._config?.entity !== config.entity) {
+    if (
+      ['entity', 'backend', 'preset_entity', 'speed_entity'].some(
+        (key) => this._config?.[key as keyof CardConfig] !== config[key as keyof CardConfig],
+      )
+    ) {
       this._sequence++;
       this._pending = false;
       this._clientError = null;
@@ -74,9 +116,13 @@ export class HelloFairyCard extends LitElement {
     if (changes.size !== 1 || !changes.has('hass') || !this._config) return true;
     const previous = changes.get('hass') as HomeAssistant | undefined;
     if (!previous) return true;
-    return [this._config.entity, this._config.theme_entity, this._config.schedule_entity].some(
-      (id) => id && previous.states[id] !== this.hass?.states[id],
-    );
+    return [
+      this._config.entity,
+      this._config.theme_entity,
+      this._config.schedule_entity,
+      this._config.preset_entity,
+      this._config.speed_entity,
+    ].some((id) => id && previous.states[id] !== this.hass?.states[id]);
   }
 
   protected willUpdate(changes: PropertyValues<this>) {
@@ -97,26 +143,37 @@ export class HelloFairyCard extends LitElement {
   protected render() {
     if (!this.hass || !this._config) return nothing;
     const entity = this.hass.states[this._config.entity],
-      model = lightModel(entity);
-    const presets = savedPresets(entity?.attributes.saved_presets);
+      model = backendModel(this.hass, this._config);
+    const original = this._config.backend !== 'hello_fairy_ble';
+    const recalls = candidatePresets(this.hass, this._config);
+    const presets = original ? savedPresets(entity?.attributes.saved_presets) : [];
     const active = presets.find((p) => p.id === entity?.attributes.active_preset_id);
     if (active) model.name = active.name;
     const target = this._config.entity;
-    const execute = (action: PresetAction) =>
-      this.hass!.callService('hello_fairy', action.service, {
+    const entityKey = [
+      target,
+      this._config.backend || 'hello_fairy',
+      this._config.preset_entity || '',
+      this._config.speed_entity || '',
+    ].join('|');
+    const execute = (action: PresetAction) => {
+      if (!original)
+        return Promise.reject(new Error('Preset editing is unavailable on this backend'));
+      return this.hass!.callService('hello_fairy', action.service, {
         entity_id: target,
         ...action.data,
       }).then(() => undefined);
+    };
     const capability = entity?.attributes.diy_capabilities as
       { version?: unknown; motions?: unknown } | undefined;
-    const supportsDiy = capability?.version === 1;
+    const supportsDiy = original && capability?.version === 1;
     const motions = Array.isArray(capability?.motions)
       ? capability.motions.filter((m): m is string => typeof m === 'string')
       : ['still'];
     if (this._editingPattern !== undefined) {
       return html`<ha-card
         ><hf-pattern-editor
-          .entityKey=${target}
+          .entityKey=${entityKey}
           .preset=${this._editingPattern}
           .presets=${presets}
           .blocked=${model.blocked || !supportsDiy}
@@ -163,14 +220,15 @@ export class HelloFairyCard extends LitElement {
         .name=${this._config.name || (typeof friendlyName === 'string' ? friendlyName : 'Hello Fairy')}
         .model=${model}
         .tab=${this._tab || 'colors'}
-        .entityKey=${this._config.entity}
-        .supportsPresets=${Array.isArray(entity?.attributes.saved_presets)}
+        .entityKey=${entityKey}
+        .supportsPresets=${original ? Array.isArray(entity?.attributes.saved_presets) : recalls.length > 0}
+        .canEditPresets=${original}
         .canSave=${canSave}
         @tab-selected=${(event: CustomEvent<ControlTab>) => (this._tab = event.detail)}
         @save-current=${() => this.renderRoot.querySelector('hf-saved-presets')?.openSave()}
         .pending=${Boolean(this._pending) || model.lastCommand?.result === 'pending'}
         .error=${this._clientError || model.error}
-        .canRetry=${Boolean(this._failedAction)}
+        .canRetry=${!model.blocked && Boolean(this._failedAction)}
         .footer=${footer.join(' · ')}
         @light-action=${(event: CustomEvent<LightAction>) => void this._send(event.detail)}
         @retry-command=${() => {
@@ -185,10 +243,10 @@ export class HelloFairyCard extends LitElement {
             }),
           )}
         >${
-          Array.isArray(entity?.attributes.saved_presets)
+          original && Array.isArray(entity?.attributes.saved_presets)
             ? html`<hf-saved-presets
                 slot="saved-presets"
-                .entityKey=${this._config.entity}
+                .entityKey=${entityKey}
                 .compact=${true}
                 .libraryVisible=${this._tab === 'saved'}
                 .presets=${presets}
@@ -214,24 +272,38 @@ export class HelloFairyCard extends LitElement {
                   }
                 }}
               ></hf-saved-presets>`
-            : nothing
+            : recalls.length
+              ? html`<div
+                  slot="saved-presets"
+                  class="recall-presets"
+                  ?hidden=${this._tab !== 'saved'}
+                >
+                  ${recalls.map(
+                    (preset) =>
+                      html`<button
+                        type="button"
+                        data-recall=${preset.id}
+                        ?disabled=${model.blocked || Boolean(this._pending)}
+                        @click=${() => void this._send({ domain: 'hello_fairy_ble', service: 'recall_preset', data: { preset_id: preset.id } })}
+                      >
+                        ${preset.name}
+                      </button>`,
+                  )}
+                </div>`
+              : nothing
         }</hf-light-controls
       ></ha-card
     >`;
   }
 
   private async _send(action: LightAction) {
-    if (!this.hass || !this._config || lightModel(this.hass.states[this._config.entity]).blocked)
-      return;
+    if (!this.hass || !this._config || backendModel(this.hass, this._config).blocked) return;
     const sequence = ++this._sequence;
     this._pending = true;
     this._clientError = null;
     this._failedAction = null;
     try {
-      await this.hass.callService(action.domain || 'light', action.service, {
-        entity_id: this._config.entity,
-        ...action.data,
-      });
+      await sendBackendAction(this.hass, this._config, action);
     } catch (error: unknown) {
       if (sequence !== this._sequence) return;
       this._clientError = errorMessage(error);

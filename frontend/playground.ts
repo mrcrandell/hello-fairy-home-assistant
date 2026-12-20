@@ -21,6 +21,18 @@ const card = document.querySelector('hello-fairy-card')!;
 const scenario = document.querySelector<HTMLSelectElement>('#scenario')!;
 const failNext = document.querySelector<HTMLInputElement>('#fail-next')!;
 const entity = 'light.demo';
+const candidate = new URLSearchParams(location.search).get('backend') === 'hello_fairy_ble';
+if (candidate) {
+  document.querySelector('h1')!.textContent = 'Hello Fairy — candidate controls';
+  document.querySelector('h1 + p')!.textContent =
+    'Local candidate simulation · no devices connected';
+}
+const candidateRecalls = [
+  { id: 'demo-christmas', name: 'Christmas Red & White' },
+  { id: 'demo-white', name: 'Bright white' },
+  { id: 'demo-rainbow', name: 'Rainbow flow' },
+  { id: 'demo-festive', name: 'Festive four-color stripe' },
+];
 const saved = {
   on: true,
   brightness: 255,
@@ -82,9 +94,31 @@ function update() {
       active_preset_id: selected,
     },
   };
+  if (candidate) {
+    light.attributes = {
+      brightness: saved.brightness,
+      hs_color: saved.hs_color,
+      effect: sceneId(saved.effect) ? 'Demo scene' : saved.effect === 'Solid' ? null : saved.effect,
+      recall_presets_version: 1,
+      recall_presets: candidateRecalls,
+      friendly_name: 'Candidate demo light',
+    };
+  }
   const hass: HomeAssistant = {
     states: {
       ...(missing ? {} : { [entity]: light }),
+      ...(candidate
+        ? {
+            'number.demo_preset': {
+              state: sceneId(saved.effect)?.toString() || 'unknown',
+              attributes: { min: 1, max: 130 },
+            },
+            'number.demo_speed': {
+              state: String(saved.scene_speed),
+              attributes: { min: 0, max: 100 },
+            },
+          }
+        : {}),
       'input_select.demo_theme': { state: 'Christmas', attributes: {} },
       'automation.demo': { state: 'on', attributes: {} },
     },
@@ -113,6 +147,33 @@ function update() {
         throw new Error(error);
       }
       error = null;
+      if (candidate && domain === 'hello_fairy_ble' && service === 'recall_preset') {
+        const preset = candidateRecalls.find((item) => item.id === data.preset_id);
+        if (!preset) throw new Error('Unknown simulated preset');
+        if (preset.id === 'demo-christmas') {
+          saved.effect = 'Christmas Red & White';
+          saved.brightness = 255;
+        } else if (preset.id === 'demo-white') {
+          saved.effect = 'Solid';
+          saved.hs_color = [0, 0];
+        } else if (preset.id === 'demo-rainbow') {
+          saved.effect = sceneEffect(23);
+          saved.scene_speed = 55;
+        } else saved.effect = preset.name;
+        saved.on = true;
+        scenario.value = 'on';
+        update();
+        return;
+      }
+      if (candidate && domain === 'number' && service === 'set_value') {
+        if (data.entity_id === 'number.demo_preset') saved.effect = sceneEffect(Number(data.value));
+        else if (data.entity_id === 'number.demo_speed') saved.scene_speed = Number(data.value);
+        else throw new Error('Unknown simulated number entity');
+        saved.on = true;
+        scenario.value = 'on';
+        update();
+        return;
+      }
       if (domain === 'hello_fairy' && service === 'set_pattern_speed') {
         if (!saved.pattern || saved.effect !== DIY_EFFECT) throw new Error('Select a DIY pattern');
         saved.pattern = { ...saved.pattern, speed: Number(data.speed) };
@@ -223,7 +284,14 @@ function update() {
 }
 card.setConfig({
   entity,
-  name: 'Christmas Light',
+  ...(candidate
+    ? {
+        backend: 'hello_fairy_ble' as const,
+        preset_entity: 'number.demo_preset',
+        speed_entity: 'number.demo_speed',
+      }
+    : {}),
+  name: candidate ? 'Candidate demo light' : 'Christmas Light',
   theme_entity: 'input_select.demo_theme',
   schedule_entity: 'automation.demo',
   schedule_label: 'Off at 11:00 PM',

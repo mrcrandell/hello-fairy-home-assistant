@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import process from 'node:process';
 const require = createRequire(import.meta.url);
 const packages = ['lit', 'lit-html', 'lit-element', '@lit/reactive-element', '@mdi/js'];
 const notices = await Promise.all(
@@ -20,6 +21,6 @@ const notices = await Promise.all(
   }),
 );
 await writeFile(
-  'custom_components/hello_fairy/frontend/THIRD_PARTY_NOTICES.txt',
+  process.argv[2] || 'custom_components/hello_fairy/frontend/THIRD_PARTY_NOTICES.txt',
   notices.join('\n\n'),
 );
