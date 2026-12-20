@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hello Fairy — local playground</title>
+    <meta
+      name="description"
+      content="Try a simulated Hello Fairy Home Assistant dashboard: colors, scenes and a per-bulb pattern editor. No lights or account required."
+    />
+    <title>Hello Fairy — interactive dashboard demo</title>
     <style>
       :root {
         color-scheme: light dark;
@@ -37,6 +41,9 @@
         color: var(--secondary-text-color);
         margin: 4px 0 20px;
       }
+      a {
+        color: var(--primary-color);
+      }
       .tools {
         display: flex;
         flex-wrap: wrap;
@@ -69,10 +76,25 @@
   <body>
     <main>
       <h1>Hello Fairy</h1>
-      <p>Local playground · no devices connected</p>
+      <p>Interactive demo · simulated lights, no account or hardware needed</p>
       <p>
-        <a href="/">Original controls</a> ·
-        <a href="/?backend=hello_fairy_ble">Candidate controls</a>
+        <a href="./">Reference controls</a> ·
+        <a href="./?backend=hello_fairy_ble">Backend adapter</a> ·
+        <a href="./scenes.html">Scene gallery</a>
+      </p>
+      <p id="demo-guide">
+        Try colors, scenes and saved patterns. Use Saved to explore the per-bulb editor. Nothing
+        here sends commands to a real device.
+      </p>
+      <p>
+        <a href="https://github.com/mrcrandell/hello-fairy-home-assistant"
+          >Source &amp; setup guidance</a
+        >
+        ·
+        <a
+          href="https://github.com/mrcrandell/hello-fairy-home-assistant/blob/main/docs/reverse-engineering.md"
+          >How the protocol was investigated</a
+        >
       </p>
       <div class="tools">
         <label
@@ -85,11 +107,21 @@
             <option value="missing">Missing</option>
           </select></label
         >
-        <label><input id="fail-next" type="checkbox" /> Fail next command</label>
+        <label><input id="fail-next" type="checkbox" /> Simulate a connection failure</label>
         <button id="external" type="button">External change to blue</button>
       </div>
       <hello-fairy-card></hello-fairy-card>
       <pre id="last-action" aria-live="polite">No commands sent</pre>
+      <p>
+        <a href="https://github.com/mrcrandell/hello-fairy-home-assistant/blob/main/LICENSE"
+          >License</a
+        >
+        ·
+        <a
+          href="https://github.com/mrcrandell/hello-fairy-home-assistant/blob/main/custom_components/hello_fairy/frontend/THIRD_PARTY_NOTICES.txt"
+          >Dependency notices</a
+        >
+      </p>
     </main>
     <script type="module" src="/playground.ts"></script>
   </body>

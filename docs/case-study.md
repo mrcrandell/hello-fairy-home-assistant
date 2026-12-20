@@ -2,6 +2,8 @@
 
 ## Problem and outcome
 
+[Try the interactive demo](https://mrcrandell.github.io/hello-fairy-home-assistant/) · [Read the investigation](reverse-engineering.md)
+
 A Bluetooth string-light controller exposed more behavior than a generic color picker could describe: per-bulb patterns, scene speed and saved settings. A usable interface also needed to handle delayed writes, interrupted uploads and uncertain physical state.
 
 The resulting project combines a reusable dashboard, a Python reference integration and an explicit adapter boundary. A device-free playground makes the interaction model reviewable without access to a house, a controller or credentials. Representative household workflows passed a controlled comparison and rollback rehearsal on one device configuration. The [reverse-engineering walkthrough](reverse-engineering.md) explains how correlated app actions and PacketLogger captures became protocol fixtures and implementation decisions.

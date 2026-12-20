@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build && node frontend/scripts/notices.mjs",
+    "build:demo": "npm run typecheck && node frontend/scripts/build-demo.mjs && node frontend/scripts/notices.mjs dist/demo/THIRD_PARTY_NOTICES.txt",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

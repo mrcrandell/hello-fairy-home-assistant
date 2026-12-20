@@ -23,9 +23,11 @@ const failNext = document.querySelector<HTMLInputElement>('#fail-next')!;
 const entity = 'light.demo';
 const candidate = new URLSearchParams(location.search).get('backend') === 'hello_fairy_ble';
 if (candidate) {
-  document.querySelector('h1')!.textContent = 'Hello Fairy — candidate controls';
+  document.querySelector('h1')!.textContent = 'Hello Fairy — backend adapter';
   document.querySelector('h1 + p')!.textContent =
-    'Local candidate simulation · no devices connected';
+    'Simulated extended backend · no devices connected';
+  document.querySelector('#demo-guide')!.textContent =
+    'Try the four presets in Saved. This simulates a locally extended backend; upstream installation and compatibility guidance is in the repository. Nothing here controls real lights.';
 }
 const candidateRecalls = [
   { id: 'demo-christmas', name: 'Christmas Red & White' },
@@ -291,7 +293,7 @@ card.setConfig({
         speed_entity: 'number.demo_speed',
       }
     : {}),
-  name: candidate ? 'Candidate demo light' : 'Christmas Light',
+  name: candidate ? 'Backend demo light' : 'Christmas Light',
   theme_entity: 'input_select.demo_theme',
   schedule_entity: 'automation.demo',
   schedule_label: 'Off at 11:00 PM',

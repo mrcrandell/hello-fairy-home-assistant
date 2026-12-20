@@ -27,6 +27,7 @@ npm run check                 # lint, formatting, tests, typecheck and productio
 npm run test:watch
 npm run format
 npm run pack:integration      # creates dist/hello-fairy-0.5.1.zip
+npm run build:demo            # creates only the simulated website in dist/demo
 ```
 
 The built browser module and third-party notices are committed in
@@ -34,6 +35,8 @@ The built browser module and third-party notices are committed in
 require a frontend build on the HA host. Rebuild before committing source changes.
 CI checks that the committed assets match the source and provides an installable
 archive as a workflow artifact. Artifacts are not published releases.
+
+The public [interactive demo](https://mrcrandell.github.io/hello-fairy-home-assistant/) is deployed separately through the Demo workflow. Its build uses relative asset/navigation URLs so the site works under a repository path. Only `dist/demo` is uploaded: two fake-host pages, compiled browser assets, the project license and dependency notices. No HA Python runtime, house configuration, raw captures or private backend is part of the website. Demo presets exist only in memory and reset on reload.
 
 ## Boundaries
 

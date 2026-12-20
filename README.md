@@ -23,6 +23,10 @@ My production setup uses a modified upstream backend. The optional dashboard ada
 
 ## Try it without hardware
 
+**[Open the interactive demo](https://mrcrandell.github.io/hello-fairy-home-assistant/)** — try colors, scenes, saved presets and the per-bulb editor in your browser. No account, controller or Home Assistant installation is needed. All state is simulated and resets when the page reloads.
+
+To run it locally:
+
 Use Node.js 22.13 or later:
 
 ```sh
