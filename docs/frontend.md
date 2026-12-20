@@ -124,3 +124,15 @@ animated previews, speed, and pause/resume. See [app scenes](app-scenes.md).
 Data belongs to the integration and is shared across clients; it is never stored
 only in the browser. See [saved presets](saved-presets.md) for actions and behavior.
 The Saved tab also opens the shared DIY editor. See [DIY patterns](diy-patterns.md). Multi-frame editing and editable common swatches remain future work.
+
+## Optional backend adapter
+
+The opt-in `hello_fairy_ble` adapter has been exercised through the card during a controlled single-device comparison. Omitting `backend` preserves the reference integration's behavior. Its source and generated bundle are included here; privately modified third-party backend code is not.
+
+Run the fake-host version at `/?backend=hello_fairy_ble`. It demonstrates four simulated presets without HA or Bluetooth access. Configure a compatible backend with `backend: hello_fairy_ble`, its light `entity`, and optional `preset_entity` / `speed_entity` number entities. Missing auxiliary entities disable only their associated controls.
+
+Standard power, HS color, HA brightness and the compared scene IDs 1 and 23 use their native services. Extended preset buttons appear only when the backend advertises `recall_presets_version: 1` and validated ID/name pairs. Each button sends one entity-scoped `hello_fairy_ble.recall_preset` call. This interface requires a separate backend extension and is not a stock upstream compatibility promise. Saved-library mutation, arbitrary DIY upload and native pause remain unavailable through this adapter.
+
+A preserving swatch leaves brightness omitted. The tested backend owns remembered controller percentages across OFF and reload; repeatedly feeding HA's rounded 0–255 value back can introduce rounding drift. OFF remains available while recall is pending, and a stale error cannot replace a newer action's result.
+
+The [case study](case-study.md) explains the comparison and evidence limits. [Publishing boundaries](publishing.md) separates this public source tree from household deployment material.

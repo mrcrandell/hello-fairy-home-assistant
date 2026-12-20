@@ -17,7 +17,9 @@ entry; normal HA entity actions enforce permissions and publish shared attribute
 Atomic writes complete before publishing library changes. A small Store subclass
 surfaces errors HA normally only logs; real HA tests guard this protected hook.
 
-## Delivery order
+## Original delivery plan
+
+This sequence records the original implementation plan. The protocol, HA tests, saved library, dashboard and editor are implemented. A later comparison selected a separately maintained backend for the household deployment; the reference backend remains experimental. See the [case study](case-study.md) for the current outcome and evidence limits.
 
 1. Packet-tested protocol and prototype HA adapter (this foundation).
 2. Isolated HA integration tests for config flow, state restoration, errors, overlapping requests and unload.
@@ -27,7 +29,7 @@ surfaces errors HA normally only logs; real HA tests guard this protected hook.
 6. Add native HA dashboard controls, saved-pattern storage/actions, and Conductor controls.
 7. Build the separate pattern editor, then expand animation and device compatibility.
 
-## Decisions before a release
+## Reference-backend release considerations
 
 - Resolve characteristic UUID dynamically after collecting service metadata; retain handle only as a documented model-specific fallback.
 - Add retry/recovery without replaying stale intent or delaying off indefinitely.

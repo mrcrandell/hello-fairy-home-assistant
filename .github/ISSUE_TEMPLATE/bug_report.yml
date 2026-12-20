@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible dashboard or reference-integration problem.
+body:
+  - type: markdown
+    attributes:
+      value: "Exclude credentials, device addresses, home configuration and raw captures. Separate HA state from observed physical output."
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+      description: Include the smallest steps that reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: "HA version, project revision, backend, browser, and model/firmware when relevant. Do not include a device address."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence
+      description: "A fake-host reproduction, test failure or redacted error is preferable to a full diagnostic dump."

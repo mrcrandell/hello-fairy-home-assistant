@@ -1,5 +1,7 @@
 # Captured protocol evidence
 
+For the investigation process and how these observations became tests, see [how I investigated the protocol](reverse-engineering.md). For a new household installation, start by checking [nzrutman/hello_fairy_ble](https://github.com/nzrutman/hello_fairy_ble), the more complete backend discovered later in this project.
+
 Source: deliberately correlated actions in the macOS SSLight app, inspected locally using Apple PacketLogger. Only extracted light-control payloads are included. Model BMSL20, firmware 1.0.8, 50 bulbs; observed outgoing ATT Write Command handle 0x0009.
 
 | Action | Captured payload |
@@ -22,7 +24,7 @@ House, Tree, Fence, Palm and Window effect 3 matched byte-for-byte. A separate c
 
 The app's displayed percentages can round differently from wire values. Use explicit wire units in the protocol and a documented conversion at the integration boundary.
 
-Individual pixel colors use palette codes: saturated hue appears to use half-degree units; `FF` is white and `FE` is erased. Arbitrary saturation support is unverified. The current pattern intentionally uses only red and white.
+Individual pixel colors use palette codes: saturated hue appears to be encoded as hue divided by two; `FF` is white and `FE` is erased. Arbitrary saturation support is unverified. The initial reference pattern used only red and white; the later [DIY editor](diy-patterns.md) exposes the supported hue palette.
 
 The 95 extracted DIY writes are preserved in `tests/fixtures/diy.json` without addresses, timestamps or unrelated traffic.
 

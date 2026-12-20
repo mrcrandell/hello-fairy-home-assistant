@@ -21,3 +21,6 @@ dist/
 node_modules/
 frontend/coverage/
 frontend/.vite/
+
+# Household audit evidence stays local; public narrative is docs/case-study.md.
+/docs/audit/

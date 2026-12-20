@@ -1,12 +1,14 @@
 # Contributing
 
-Start with the protocol evidence and architecture documents. This is a prototype, not a supported production integration yet.
+Start with the device-free playground and the [architecture](docs/architecture.md). Changes to rendering should not require a controller or a live HA connection.
 
-For a new model, report its model/firmware and LED count. Share only deliberately extracted light payloads, with the action that generated each packet. Do not attach raw Bluetooth logs, tokens, device addresses, household configuration, or vendor assets.
+Run the unit tests, `npm run check` and `python scripts/check_public_content.py` before proposing a change. Run `integration_tests` in its isolated HA environment when a service or lifecycle contract changes. Regenerate bundled frontend assets after changing their source; CI checks that the generated files are consistent.
 
-Add regression fixtures for changed encoders. Exercise command cancellation, partial failures and off behavior for transport changes. Run `python -m unittest discover -s tests -v` and `python -m compileall -q custom_components`.
+For protocol changes, include the smallest sanitized input/output vector that demonstrates the behavior and identify its evidence: capture, source, simulation or physical observation. Keep claims limited to the model and firmware actually checked. Tests should cover a failure or externally visible contract, not duplicate a helper's implementation.
 
-Python syntax and protocol tests do not replace HA integration tests or hardware verification. Describe which level you tested in each change. Do not copy another project's code without checking its license and retaining required notices.
+Do not include device addresses, home configuration, tokens, raw packet/system captures or private third-party modifications. Backend adapters need capability gating and must not issue commands while rendering. Keep transport changes and visual edits independently reviewable.
+
+Python tests and simulations do not replace physical verification. Describe the level checked in each change. Review licenses before copying code and retain required notices.
 
 ## Home Assistant integration tests
 

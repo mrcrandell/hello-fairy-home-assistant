@@ -72,7 +72,7 @@ Physical bulb output still has no independent readback.
 For deployment, back up the installed component, copy the rebuilt runtime, check
 HA configuration, and restart Core to load the changed Python modules (an entry
 reload alone does not reload imported source). Refresh the card resource URL to
-`/hello_fairy_static/hello-fairy-card.js?v=0.2.1` and reload open clients. Existing
+`/hello_fairy_static/hello-fairy-card.js?v=0.5.1` and reload open clients. Existing
 entity IDs and schedules do not need to change.
 
 During the agreed hardware check: verify off, white/color, pattern/brightness,

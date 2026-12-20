@@ -1,4 +1,10 @@
-# Initial live test — 2026-12-09
+# Compatibility evidence
+
+A later controlled comparison on 2026-12-20 confirmed representative physical workflows on the same 50-bulb/firmware 1.0.8 controller: custom four-color pattern equivalence at equal brightness, remembered dimming across OFF/reload, a stationary multicolor scene, OFF supersession without delayed replay and explicit Christmas-pattern recovery. Those results apply to the reviewed configurations; they do not establish broad device compatibility or physical readback. See the [case study](case-study.md).
+
+The initial test record below is retained as a historical software-transport checkpoint. Its then-unconfirmed observations are not a statement that later physical validation was never performed.
+
+## Initial live test — 2026-12-09
 
 Model: BMSL20, firmware 1.0.8, 50 bulbs. Integration code revision: `11eb57b`.
 
